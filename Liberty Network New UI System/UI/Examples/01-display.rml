@@ -1,0 +1,18 @@
+<rml>
+    <head>
+        <title>LNUI - Display Example</title>
+        <link type="text/rcss" href="01-display.rcss" />
+    </head>
+    <body>
+        <div id="screen">
+            <div id="panel">
+                <div id="eyebrow">LIBERTY NETWORK</div>
+                <h1>RML UI SYSTEM</h1>
+                <div id="rule"></div>
+                <p id="description">The document is being rendered by GTA Connected's RML interface.</p>
+                <p id="lesson">PHASE 01 / DISPLAY</p>
+                <p id="hint">Type /lnuihide to hide this document.</p>
+            </div>
+        </div>
+    </body>
+</rml>
