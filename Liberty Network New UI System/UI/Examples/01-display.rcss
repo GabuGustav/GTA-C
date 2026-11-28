@@ -1,0 +1,59 @@
+body {
+    width: 100%;
+    height: 100%;
+    font-family: "Arial";
+    font-size: 16dp;
+    color: #f2f5f8;
+}
+
+#screen {
+    width: 100%;
+    height: 100%;
+    padding-top: 18%;
+}
+
+#panel {
+    width: 460dp;
+    margin-left: auto;
+    margin-right: auto;
+    padding: 26dp;
+    background-color: rgba(12, 18, 28, 235);
+    border-width: 1dp;
+    border-color: #36c2a1;
+}
+
+#eyebrow {
+    color: #36c2a1;
+    font-size: 12dp;
+    margin-bottom: 10dp;
+}
+
+h1 {
+    color: #ffffff;
+    font-size: 28dp;
+    margin-bottom: 12dp;
+}
+
+#rule {
+    width: 100%;
+    height: 2dp;
+    background-color: #36c2a1;
+    margin-bottom: 16dp;
+}
+
+#description {
+    color: #d8e0e8;
+    font-size: 16dp;
+    margin-bottom: 20dp;
+}
+
+#lesson {
+    color: #36c2a1;
+    font-size: 12dp;
+    margin-bottom: 8dp;
+}
+
+#hint {
+    color: #9eabb8;
+    font-size: 12dp;
+}
