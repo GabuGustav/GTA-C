@@ -68,4 +68,4 @@ Every investigated behavior must be marked as one of:
 
 Do not treat generic RmlUi documentation as proof that a feature is supported by GTA Connected. The GTA Connected wiki and live runtime behavior take priority.
 
-See [the documentation index](docs/README.md).
+See [the documentation index](docs/README.md) and the [Liberty Network migration plan](docs/LIBERTY-NETWORK-MIGRATION.md).
