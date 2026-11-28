@@ -1,0 +1,97 @@
+body {
+    width: 100%;
+    height: 100%;
+    font-family: Arial;
+    font-size: 16dp;
+    color: #edf3fa;
+}
+
+#screen {
+    width: 100%;
+    height: 100%;
+    padding: 36dp;
+    background-color: rgba(5, 10, 18, 220);
+}
+
+#panel {
+    width: 760dp;
+    padding: 28dp;
+    background-color: rgba(18, 29, 45, 245);
+    border-width: 1dp;
+    border-color: #34465d;
+}
+
+#eyebrow {
+    margin-bottom: 10dp;
+    color: #59b7ff;
+    font-size: 12dp;
+}
+
+h1 {
+    margin-bottom: 12dp;
+    color: #ffffff;
+    font-size: 30dp;
+}
+
+.intro {
+    margin-bottom: 28dp;
+    color: #b8c5d6;
+}
+
+.section-title {
+    margin-bottom: 12dp;
+    color: #8fa5bd;
+    font-size: 12dp;
+}
+
+.sample-row {
+    width: 100%;
+}
+
+.sample-card {
+    display: inline-block;
+    width: 210dp;
+    margin-right: 10dp;
+    padding: 14dp;
+    background-color: #24364d;
+    border-width: 1dp;
+    border-color: #3b526d;
+}
+
+.swatch {
+    width: 100%;
+    height: 8dp;
+    margin-bottom: 12dp;
+}
+
+.swatch-blue {
+    background-color: #2795e8;
+}
+
+.swatch-green {
+    background-color: #35c98b;
+}
+
+.swatch-orange {
+    background-color: #f0a44b;
+}
+
+.sample-title {
+    margin-bottom: 6dp;
+    color: #ffffff;
+    font-size: 18dp;
+}
+
+.sample-copy {
+    color: #b8c5d6;
+    font-size: 13dp;
+}
+
+.footer {
+    margin-top: 28dp;
+    padding-top: 12dp;
+    border-width: 1dp 0dp 0dp 0dp;
+    border-color: #34465d;
+    color: #8fa5bd;
+    font-size: 11dp;
+}

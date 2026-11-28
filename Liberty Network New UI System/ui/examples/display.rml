@@ -1,0 +1,42 @@
+<rml>
+    <head>
+        <title>LNUI - Display Fundamentals</title>
+        <link type="text/rcss" href="display.rcss" />
+    </head>
+    <body>
+        <div id="screen">
+            <div id="panel">
+                <div id="eyebrow">LIBERTY NETWORK / UI LAB</div>
+                <h1>RML display fundamentals</h1>
+                <p class="intro">
+                    This screen is rendered from an RML document and styled with RCSS.
+                    No native drawing calls are used by this example.
+                </p>
+
+                <div class="section-title">DISPLAY ELEMENTS</div>
+                <div class="sample-row">
+                    <div class="sample-card">
+                        <div class="swatch swatch-blue"></div>
+                        <div class="sample-title">Panel</div>
+                        <div class="sample-copy">A styled container with a background and spacing.</div>
+                    </div>
+                    <div class="sample-card">
+                        <div class="swatch swatch-green"></div>
+                        <div class="sample-title">Text</div>
+                        <div class="sample-copy">Headings, labels and paragraphs inside the document.</div>
+                    </div>
+                    <div class="sample-card">
+                        <div class="swatch swatch-orange"></div>
+                        <div class="sample-title">Shape</div>
+                        <div class="sample-copy">A simple rectangle made from a styled element.</div>
+                    </div>
+                </div>
+
+                <div class="footer">
+                    <span>PHASE 01</span>
+                    <span>DISPLAY ONLY · INTERACTION COMES NEXT</span>
+                </div>
+            </div>
+        </div>
+    </body>
+</rml>
