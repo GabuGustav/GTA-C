@@ -55,6 +55,8 @@ document.show();
 
 The path starts at the resource root. It is not relative to `Client/Main.js`.
 
+Before loading client assets, wait for `OnResourceReady`. GTA Connected documents that this event fires when all resource files have finished downloading to the client. `OnResourceStart` can occur before those files are ready. This resource waits for `OnResourceReady` before calling `rml.loadDocument`.
+
 ## 5. Hide and close
 
 ```js
