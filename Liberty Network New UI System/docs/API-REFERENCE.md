@@ -17,7 +17,7 @@ This is a GTA Connected-specific reference. It records the engine API exposed by
 | `rml.loadDocument(filePath)` | Loads an RML file and returns an `RmlDocument`. | Documented |
 | `RmlDocument.show()` | Shows the document. | Documented |
 | `RmlDocument.hide()` | Hides the document. | Documented |
-| `RmlDocument.close()` | Closes the document. | Documented |
+| `RmlDocument.close()` | Closes the document. RmlUi deletes it; using the object afterwards raises an error. | Documented |
 | `RmlDocument.visible` | Document visibility property is listed. | Documented |
 | `RmlDocument.title` | Document title property is listed. | Documented |
 
@@ -33,6 +33,13 @@ The GTA Connected `rml.loadDocument` page explicitly states:
 This resource therefore declares its RML and RCSS files as client files and loads the document using the resource-root path `UI/Examples/01-display.rml`.
 
 Source: https://wiki.gtaconnected.com/rml.loadDocument
+
+Lifecycle references:
+- https://wiki.gtaconnected.com/RmlDocument.show
+- https://wiki.gtaconnected.com/RmlDocument.hide
+- https://wiki.gtaconnected.com/RmlDocument.close
+
+Important: after calling `close()`, clear the stored JavaScript reference. GTA Connected documents that RmlUi deletes the document and using the closed object raises an error.
 
 ## RML element API
 
@@ -71,7 +78,8 @@ Source: https://wiki.gtaconnected.com/RmlElement.addEventListener
 
 | Event/API | Wiki evidence | Notes |
 | --- | --- | --- |
-| `OnResourceStart` | Client event index | Used for resource startup. |
+| `OnResourceStart` | Client event page | Resource scripts have run; this does not guarantee client asset downloads have completed. |
+| `OnResourceReady` | Client event page | All resource files have finished downloading to the client (script files are excluded). Use before loading client-side RML/assets. |
 | `OnResourceStop` | Client event index | Used for cleanup. |
 | `OnDrawnHUD` | Client event page | Called many times per second after the HUD is drawn; heavy work is discouraged. |
 | `OnCharacter` | Client event index | Input event; exact callback signature still to be documented from its event page. |
@@ -83,6 +91,7 @@ Source: https://wiki.gtaconnected.com/RmlElement.addEventListener
 Important correction for future tutorials: do not assume `OnCursorDown` passes cursor coordinates. The wiki signature is `onCursorDown(Event event, int button)`; cursor position is a separate GUI API.
 
 Sources:
+- https://wiki.gtaconnected.com/Client/Events/OnResourceReady
 - https://wiki.gtaconnected.com/Client/Events/OnDrawnHUD
 - https://wiki.gtaconnected.com/Client/Events/OnCursorDown
 - https://wiki.gtaconnected.com/HowTo/Events
