@@ -15,6 +15,7 @@
 
     LNUI.version = "0.1.0";
     LNUI.state = {
+        started: false,
         ready: false,
         displayDocument: null
     };
@@ -26,6 +27,11 @@
     }
 
     function showDisplayExample() {
+        if (!LNUI.state.ready) {
+            log("Client files are not ready yet. Try /lnui again shortly.");
+            return false;
+        }
+
         if (!LNUI.state.displayDocument) {
             try {
                 LNUI.state.displayDocument = rml.loadDocument("UI/Examples/01-display.rml");
@@ -82,13 +88,19 @@
     LNUI.closeDisplayExample = closeDisplayExample;
 
     bindEventHandler("OnResourceStart", thisResource, function () {
+        LNUI.state.started = true;
+        log("Resource started. Waiting for client files to become ready.");
+    });
+
+    bindEventHandler("OnResourceReady", thisResource, function () {
         LNUI.state.ready = true;
-        log("Resource started. Use /lnui to show the display example.");
+        log("Client files are ready. Use /lnui to show the display example.");
     });
 
     bindEventHandler("OnResourceStop", thisResource, function () {
         closeDisplayExample();
         LNUI.state.ready = false;
+        LNUI.state.started = false;
     });
 
     addCommandHandler("lnui", function () {
