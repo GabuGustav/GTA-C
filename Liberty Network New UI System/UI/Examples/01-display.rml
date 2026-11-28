@@ -7,11 +7,11 @@
         <div id="screen">
             <div id="panel">
                 <div id="eyebrow">LIBERTY NETWORK</div>
-                <h1>RML UI SYSTEM</h1>
+                <div id="heading">RML UI SYSTEM</div>
                 <div id="rule"></div>
-                <p id="description">The document is being rendered by GTA Connected's RML interface.</p>
-                <p id="lesson">PHASE 01 / DISPLAY</p>
-                <p id="hint">Type /lnuihide to hide this document.</p>
+                <div id="description">The document is being rendered by GTA Connected's RML interface.</div>
+                <div id="lesson">PHASE 01 / DISPLAY</div>
+                <div id="hint">Type /lnuihide to hide this document.</div>
             </div>
         </div>
     </body>
