@@ -6,6 +6,16 @@
 <script language="javascript" type="server" src="shared/GTAIVVehicles.js" />
 <script language="javascript" type="client" src="shared/GTAIVVehicles.js" />
 <script language="javascript" type="client" src="shared/weaponTable.js" />
+<script language="javascript" type="server" src="shared/weaponTable.js" />
+<script language="javascript" type="client" src="shared/PedDefines.js" />
+<script language="javascript" type="server" src="shared/PedDefines.js" />
+
+<!-- RML/RCSS Files -->
+<file src="client/rml-test/hud.rml" type="client" />
+<file src="client/rml-test/hud.rcss" type="client" />
+<file src="client/rml-test/atm.rml" type="client" />
+<file src="client/rml-test/atm.rcss" type="client" />
+<file src="client/rml-test/Roboto_SemiCondensed-Regular.ttf" type="client" />
 
 <!-- Server Scripts -->
 <script language="javascript" type="server" src="server/server.js" />
@@ -17,5 +27,6 @@
 <script language="javascript" type="client" src="client/testphones.js" />
 <script language="javascript" type="client" src="client/density.js" />
 <script language="javascript" type="client" src="client/weapon_detection.js" />
+<script language="javascript" type="client" src="client/rml-test/client.js" />
 
 </meta>

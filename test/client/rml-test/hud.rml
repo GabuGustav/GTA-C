@@ -1,0 +1,11 @@
+<rml>
+    <head>
+        <title>Weapon HUD</title>
+        <link type="text/rcss" href="hud.rcss" />
+    </head>
+    <body>
+        <div id="hud-container">
+            <span id="weapon-label">Unarmed</span>
+        </div>
+    </body>
+</rml>

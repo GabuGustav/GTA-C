@@ -3,6 +3,8 @@
 var Test = Test || {};
 Test.API = Test.API || {};
 
+const Episodes = gta.ivEpisodes;
+
 const weaponSlotHex = {
 	0x00: "WEAPON_SLOT_UNARMED",
 	0x01: "WEAPON_SLOT_MELEE",
@@ -18,62 +20,69 @@ const weaponSlotHex = {
 };
 
 const weaponNameID = {
-	0x00: "WEAPON_UNARMED",
-	0x01: "WEAPON_BASEBALLBAT",
-	0x02: "WEAPON_POOLCUE",
-	0x03: "WEAPON_KNIFE",
-	0x04: "WEAPON_GRENADE",
-	0x05: "WEAPON_MOLOTOV",
-	0x06: "WEAPON_ROCKET",
-	0x07: "WEAPON_PISTOL",
-	0x08: "WEAPON_UNUSED0",
-	0x09: "WEAPON_DEAGLE",
-	0x0A: "WEAPON_SHOTGUN",
-	0x0B: "WEAPON_BARETTA",
-	0x0C: "WEAPON_MICRO_UZI",
-	0x0D: "WEAPON_MP5",
-	0x0E: "WEAPON_AK47",
-	0x0F: "WEAPON_M4",
-	0x10: "WEAPON_SNIPERRIFLE",
-	0x11: "WEAPON_M40A1",
-	0x12: "WEAPON_RLAUNCHER",
-	0x13: "WEAPON_FTHROWER",
-	0x14: "WEAPON_MINIGUN",
-	0x15: "WEAPON_EPISODIC_1",
-	0x16: "WEAPON_EPISODIC_2",
-	0x17: "WEAPON_EPISODIC_3",
-	0x18: "WEAPON_EPISODIC_4",
-	0x19: "WEAPON_EPISODIC_5",
-	0x1A: "WEAPON_EPISODIC_6",
-	0x1B: "WEAPON_EPISODIC_7",
-	0x1C: "WEAPON_EPISODIC_8",
-	0x1D: "WEAPON_EPISODIC_9",
-	0x1E: "WEAPON_EPISODIC_10",
-	0x1F: "WEAPON_EPISODIC_11",
-	0x20: "WEAPON_EPISODIC_12",
-	0x21: "WEAPON_EPISODIC_13",
-	0x22: "WEAPON_EPISODIC_14",
-	0x23: "WEAPON_EPISODIC_15",
-	0x24: "WEAPON_EPISODIC_16",
-	0x25: "WEAPON_EPISODIC_17",
-	0x26: "WEAPON_EPISODIC_18",
-	0x27: "WEAPON_EPISODIC_19",
-	0x28: "WEAPON_EPISODIC_20",
-	0x29: "WEAPON_EPISODIC_21",
-	0x2A: "WEAPON_EPISODIC_22",
-	0x2B: "WEAPON_EPISODIC_23",
-	0x2C: "WEAPON_EPISODIC_24",
-	0x2D: "WEAPON_CAMERA",
-	0x2E: "WEAPON_OBJECT",
-	0x2F: "WEAPON_WEAPONTYPE_LAST_WEAPONTYPE",
-	0x30: "WEAPON_ARMOUR",
-	0x31: "WEAPON_RAMMEDBYCAR",
-	0x32: "WEAPON_RUNOVERBYCAR",
-	0x33: "WEAPON_EXPLOSION",
-	0x34: "WEAPON_UZI_DRIVEBY",
-	0x35: "WEAPON_DROWNING",
-	0x36: "WEAPON_FALL",
-	0x37: "WEAPON_UNIDENTIFIED",
-	0x38: "WEAPON_ANYMELEE",
-	0x39: "WEAPON_ANYWEAPON"
+	// --- Base Game (Shared across all episodes) ---
+	0x00: { all: "Unarmed" },
+	0x01: { all: "Baseball Bat" },
+	0x02: { all: "Pool Cue" },
+	0x03: { all: "Knife" },
+	0x04: { all: "Grenade" },
+	0x05: { all: "Molotov" },
+	0x06: { all: "Rocket" },
+	0x07: { all: "Pistol" },
+	0x09: { all: "Combat Pistol" },
+	0x0A: { all: "Pump Shotgun" },
+	0x0B: { all: "Combat Shotgun" },
+	0x0C: { all: "Micro SMG" },
+	0x0D: { all: "SMG" },
+	0x0E: { all: "Assault Rifle" },
+	0x0F: { all: "Carbine Rifle" },
+	0x10: { all: "Combat Sniper" },
+	0x11: { all: "Sniper Rifle" },
+	0x12: { all: "RPG" },
+	0x13: { all: "Flamethrower" },
+	0x14: { all: "Minigun" },
+
+	// --- Episodic Weapons (1 = TLAD, 2 = TBoGT) ---
+	0x15: { 1: "Grenade Launcher", 2: "Grenade Launcher" },
+	0x16: { 1: "Assault Shotgun" },
+	0x18: { 1: "Broken Pool Cue" },
+	0x19: { 1: "Grenade Launcher Shell", 2: "Grenade Launcher Shell" },
+	0x1A: { 1: "Sawn-Off Shotgun" },
+	0x1B: { 1: "Automatic 9mm" },
+	0x1C: { 1: "Pipe Bomb" },
+	0x1D: { 2: "Pistol .44" },
+	0x1E: { 2: "Explosive Shotgun" },
+	0x1F: { 2: "Automatic Shotgun" },
+	0x20: { 2: "Assault SMG" },
+	0x21: { 2: "Gold SMG" },
+	0x22: { 2: "Advanced MG" },
+	0x23: { 2: "Advanced Sniper" },
+	0x24: { 2: "Sticky Bomb" },
+	0x25: { 2: "Buzzard Rocket Launcher" },
+	0x26: { 2: "Buzzard Rockets" },
+	0x27: { 2: "Buzzard Miniguns" },
+	0x28: { 2: "APC Cannons" },
+	0x29: { 2: "Parachute" },
+
+	// --- Misc ---
+	0x2D: { all: "Camera" },
+	0x2E: { all: "Thrown Object" }
+};
+
+
+Test.API.getWeaponName = function getWeaponName(id, episode) {
+	var entry = weaponNameID[id];
+	if (!entry) {
+		return "Unknown (" + id + ")";
+	}
+
+	if (entry[episode] !== undefined) {
+		return entry[episode];
+	}
+
+	if (entry.all !== undefined) {
+		return entry.all;
+	}
+
+	return "Invalid weapon for Episode " + episode;
 };

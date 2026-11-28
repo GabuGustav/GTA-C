@@ -1,0 +1,15 @@
+body {
+    font-family: "Roboto";
+    font-size: 18dp;
+    width: 100%;
+    height: 100%;
+}
+
+#hud-container {
+    position: absolute;
+    top: 40dp;
+    right: 40dp;
+    padding: 8dp 14dp;
+    background-color: rgba(0, 0, 0, 180);
+    color: #ffffff;
+}

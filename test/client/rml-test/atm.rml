@@ -1,0 +1,17 @@
+<rml>
+    <head>
+        <title>ATM</title>
+        <link type="text/rcss" href="atm.rcss" />
+    </head>
+    <body>
+        <div id="atm-box">
+            <div id="atm-title">FLEECA ATM</div>
+            <input id="amount-input" type="text" value="" />
+            <div id="btn-row">
+                <button id="btn-withdraw">Withdraw</button>
+                <button id="btn-deposit">Deposit</button>
+                <button id="btn-close">Close</button>
+            </div>
+        </div>
+    </body>
+</rml>
