@@ -6,6 +6,10 @@ This directory is the learning and technical reference for the resource. It is i
 
 - [01 — Displaying an RML document](01-DISPLAY.md)
 
+## Migration
+
+- [Liberty Network UI migration plan and existing event contracts](LIBERTY-NETWORK-MIGRATION.md)
+
 ## Technical reference
 
 - [GTA Connected API reference and verification ledger](API-REFERENCE.md)
