@@ -1,0 +1,15 @@
+<meta>
+    <info
+        title="Liberty Network New UI System"
+        author="Liberty Network Team"
+        version="0.1.0"
+        description="Standalone RML and RCSS UI foundation and learning resource for GTA Connected."
+    />
+
+    <!-- Client UI document and stylesheet -->
+    <file src="ui/examples/display.rml" type="client" />
+    <file src="ui/examples/display.rcss" type="client" />
+
+    <!-- Client bootstrap -->
+    <script src="client/Init.js" type="client" language="javascript" />
+</meta>
