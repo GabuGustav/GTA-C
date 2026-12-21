@@ -43,12 +43,19 @@ function probeVector(label, vector) {
     probeRead(label + ".z", () => vector.z);
 }
 
-function probeVehicle(vehicle, index) {
-    if (!vehicle) return;
-    const label = "vehicle[" + index + "]";
+function probeCurrentVehicle(vehicle) {
+    const label = "playerVehicle";
+    if (!vehicle) {
+        probeLog(label + " = unavailable");
+        return;
+    }
+
     probeRead(label + ".id", () => vehicle.id);
     probeRead(label + ".type", () => vehicle.type);
-    probeRead(label + ".isType(ELEMENT_VEHICLE)", () => typeof vehicle.isType === "function" ? vehicle.isType(ELEMENT_VEHICLE) : "METHOD_UNAVAILABLE");
+    probeRead(label + ".isType(ELEMENT_VEHICLE)", () =>
+        typeof vehicle.isType === "function"
+            ? vehicle.isType(ELEMENT_VEHICLE)
+            : "METHOD_UNAVAILABLE");
     probeVector(label + ".position", probeRead(label + ".position", () => vehicle.position));
     probeVector(label + ".velocity", probeRead(label + ".velocity", () => vehicle.velocity));
     probeVector(label + ".turnVelocity", probeRead(label + ".turnVelocity", () => vehicle.turnVelocity));
@@ -57,6 +64,7 @@ function probeVehicle(vehicle, index) {
     probeRead(label + ".syncer", () => vehicle.syncer);
     probeRead(label + ".isSyncer", () => vehicle.isSyncer);
     probeRead(label + ".model", () => vehicle.model);
+
     probeRead(label + ".native.getCarModel", () => {
         if (typeof natives === "undefined" || !natives || typeof natives.getCarModel !== "function") {
             return "NATIVE_UNAVAILABLE";
@@ -89,14 +97,23 @@ function runClientProbe() {
         probeRead("localPlayer.health", () => player.health);
         probeRead("localPlayer.armour", () => player.armour);
         probeRead("localPlayer.weapon", () => player.weapon);
+
         const currentVehicle = probeRead("localPlayer.vehicle", () => player.vehicle);
-        if (currentVehicle) probeVehicle(currentVehicle, "localPlayer.vehicle");
+        if (currentVehicle) {
+            probeCurrentVehicle(currentVehicle);
+        } else {
+            probeLog("playerVehicle = player is not currently in a vehicle");
+        }
+
         probeRead("localPlayer.seat", () => player.seat);
         probeRead("localPlayer.isEnteringVehicle", () => player.isEnteringVehicle);
         probeRead("localPlayer.isExitingVehicle", () => player.isExitingVehicle);
         probeRead("localPlayer.syncer", () => player.syncer);
         probeRead("localPlayer.type", () => player.type);
-        probeRead("localPlayer.isType", () => typeof player.isType === "function" ? player.isType(ELEMENT_PLAYER) : "METHOD_UNAVAILABLE");
+        probeRead("localPlayer.isType", () =>
+            typeof player.isType === "function"
+                ? player.isType(ELEMENT_PLAYER)
+                : "METHOD_UNAVAILABLE");
     }
 
     probeRead("natives typeof", () => typeof natives);
@@ -105,19 +122,13 @@ function runClientProbe() {
     probeRead("natives.getVehicleFromNetworkId typeof", () =>
         typeof natives !== "undefined" && natives ? typeof natives.getVehicleFromNetworkId : "NATIVES_UNAVAILABLE");
 
-    probeRead("getVehicles typeof", () => typeof getVehicles);
-    const vehicles = probeRead("getVehicles()", () => getVehicles());
-    if (Array.isArray(vehicles)) {
-        probeLog("vehicle count=" + vehicles.length);
-        vehicles.forEach((vehicle, index) => probeVehicle(vehicle, index));
-    }
-
+    probeLog("other vehicles: not enumerated (no radius scan)");
     probeLog("---- capability scan end ----");
 }
 
 addEventHandler("OnResourceStart", function(event, resource) {
     if (resource && resource.name === "CustomSyncProbe") {
-        probeLog("resource started; read-only scan follows");
+        probeLog("resource started; read-only player/current-vehicle scan follows");
         runClientProbe();
         triggerNetworkEvent("syncprobe:reliable", null, "probe-1", 1);
         triggerNetworkEventUnreliable("syncprobe:unreliable", null, "probe-1", 2);
