@@ -143,3 +143,11 @@ addNetworkHandler("syncprobe:unreliable", function(client, token, sequence) {
         + " token=" + describeValue(token) + " sequence=" + describeValue(sequence));
     triggerNetworkEvent("syncprobe:unreliable:reply", client, token, sequence);
 });
+
+addCommandHandler("syncprobe", function(command, parameters, client) {
+    if (client && client.console !== true) {
+        return;
+    }
+    probeLog("manual server probe requested");
+    runServerProbe();
+});
