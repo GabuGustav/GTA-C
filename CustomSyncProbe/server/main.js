@@ -1,9 +1,15 @@
 /*
  * CustomSync TBOGT Compatibility Probe
  * Read-only diagnostics. Does not alter player, vehicle, syncer, or damage state.
+ *
+ * Player discovery intentionally follows Liberty Network:
+ *   - getClients() is the connected-client source.
+ *   - OnPlayerJoined / OnPlayerQuit carry no client argument on this build.
+ *   - Lifecycle is detected by diffing getClients() against this registry.
  */
 
 const PROBE_TAG = "[CustomSyncProbe][SERVER]";
+const knownClients = Object.create(null);
 
 function probeLog(message) {
     console.log(PROBE_TAG + " " + message);
@@ -13,11 +19,8 @@ function describeValue(value) {
     if (value === null) return "null";
     if (value === undefined) return "undefined";
     if (typeof value === "object") {
-        try {
-            return JSON.stringify(value);
-        } catch (error) {
-            return Object.prototype.toString.call(value);
-        }
+        try { return JSON.stringify(value); }
+        catch (error) { return Object.prototype.toString.call(value); }
     }
     return String(value);
 }
@@ -33,32 +36,8 @@ function probeRead(label, getter) {
     }
 }
 
-function probePlayer(player, index) {
-    if (!player) {
-        probeLog("player[" + index + "] is null");
-        return;
-    }
-
-    probeLog("player[" + index + "] id=" + probeRead("id", () => player.id)
-        + " name=" + probeRead("name", () => player.name));
-
-    const vehicle = probeRead("player[" + index + "].vehicle", () => player.vehicle);
-    probeRead("player[" + index + "].seat", () => player.seat);
-    probeRead("player[" + index + "].isEnteringVehicle", () => player.isEnteringVehicle);
-    probeRead("player[" + index + "].isExitingVehicle", () => player.isExitingVehicle);
-    probeRead("player[" + index + "].position", () => player.position);
-    probeRead("player[" + index + "].velocity", () => player.velocity);
-    probeRead("player[" + index + "].health", () => player.health);
-    probeRead("player[" + index + "].armour", () => player.armour);
-    probeRead("player[" + index + "].weapon", () => player.weapon);
-    probeRead("player[" + index + "].syncer", () => player.syncer);
-
-    if (vehicle) {
-        probeVehicle(vehicle, "player[" + index + "].vehicle");
-    }
-}
-
 function probeVehicle(vehicle, label) {
+    if (!vehicle) return;
     probeLog(label + " handle received");
     probeRead(label + ".id", () => vehicle.id);
     probeRead(label + ".position", () => vehicle.position);
@@ -68,12 +47,9 @@ function probeVehicle(vehicle, label) {
     probeRead(label + ".engine", () => vehicle.engine);
     probeRead(label + ".syncer", () => vehicle.syncer);
     probeRead(label + ".isSyncer", () => vehicle.isSyncer);
-    probeRead(label + ".setSyncer typeof", () => typeof vehicle.setSyncer);
-
+    probeRead(label + ".getOccupants typeof", () => typeof vehicle.getOccupants);
     probeRead(label + ".getOccupants()", () => {
-        if (typeof vehicle.getOccupants !== "function") {
-            return "METHOD_UNAVAILABLE";
-        }
+        if (typeof vehicle.getOccupants !== "function") return "METHOD_UNAVAILABLE";
         const occupants = vehicle.getOccupants();
         return {
             isArray: Array.isArray(occupants),
@@ -87,68 +63,108 @@ function probeVehicle(vehicle, label) {
     });
 }
 
-function runServerProbe() {
-    probeLog("---- capability scan begin ----");
-    probeLog("runtime baseline expected: server 1.7.3 / network version 29 / TBOGT episode 2");
-    probeRead("getPlayers typeof", () => typeof getPlayers);
-
-    const players = probeRead("getPlayers()", () => getPlayers());
-    if (Array.isArray(players)) {
-        probeLog("player count=" + players.length);
-        players.forEach((player, index) => probePlayer(player, index));
+function probePlayer(player, label) {
+    if (!player) {
+        probeLog(label + " = null");
+        return;
     }
 
+    probeRead(label + ".id", () => player.id);
+    probeRead(label + ".name", () => player.name);
+    probeRead(label + ".position", () => player.position);
+    probeRead(label + ".velocity", () => player.velocity);
+    probeRead(label + ".health", () => player.health);
+    probeRead(label + ".armour", () => player.armour);
+    probeRead(label + ".weapon", () => player.weapon);
+    const vehicle = probeRead(label + ".vehicle", () => player.vehicle);
+    probeRead(label + ".seat", () => player.seat);
+    probeRead(label + ".isEnteringVehicle", () => player.isEnteringVehicle);
+    probeRead(label + ".isExitingVehicle", () => player.isExitingVehicle);
+    probeRead(label + ".syncer", () => player.syncer);
+    if (vehicle) probeVehicle(vehicle, label + ".vehicle");
+}
+
+function enumerateClients() {
+    const clients = probeRead("getClients()", () => getClients());
+    if (!Array.isArray(clients)) {
+        probeLog("getClients did not return an array; enumeration aborted");
+        return [];
+    }
+
+    probeLog("connected client count=" + clients.length);
+    clients.forEach((client, index) => {
+        if (!client) {
+            probeLog("client[" + index + "] = null");
+            return;
+        }
+        probeLog("client[" + index + "] index=" + probeRead("client[" + index + "].index", () => client.index)
+            + " name=" + probeRead("client[" + index + "].name", () => client.name)
+            + " ping=" + probeRead("client[" + index + "].ping", () => client.ping));
+        const player = probeRead("client[" + index + "].player", () => client.player);
+        if (player) probePlayer(player, "client[" + index + "].player");
+    });
+    return clients;
+}
+
+function reconcileClientRegistry(reason) {
+    const clients = enumerateClients();
+    const current = Object.create(null);
+
+    clients.forEach(client => {
+        if (!client || client.index === undefined || client.index === null) return;
+        const key = String(client.index);
+        current[key] = client;
+        if (!knownClients[key]) {
+            probeLog("registry detected JOIN index=" + key + " name=" + describeValue(client.name)
+                + " reason=" + reason);
+        }
+    });
+
+    Object.keys(knownClients).forEach(key => {
+        if (!current[key]) {
+            const previous = knownClients[key];
+            probeLog("registry detected QUIT index=" + key + " name="
+                + describeValue(previous && previous.name) + " reason=" + reason);
+        }
+    });
+
+    Object.keys(knownClients).forEach(key => { delete knownClients[key]; });
+    Object.keys(current).forEach(key => { knownClients[key] = current[key]; });
+    probeLog("registry count=" + Object.keys(knownClients).length);
+}
+
+function runServerProbe(reason) {
+    probeLog("---- capability scan begin (" + reason + ") ----");
+    probeLog("runtime baseline expected: server 1.7.3 / network version 29 / TBOGT episode 2");
+    probeRead("getClients typeof", () => typeof getClients);
+    reconcileClientRegistry(reason);
     probeLog("---- capability scan end ----");
 }
 
 addEventHandler("OnResourceStart", function(event, resource) {
     if (resource && resource.name === "CustomSyncProbe") {
-        probeLog("resource started; read-only scan follows");
-        runServerProbe();
+        probeLog("resource started; read-only connected-client scan follows");
+        runServerProbe("resource-start");
     }
 });
 
-addEventHandler("OnPlayerConnect", function(event, ip) {
-    probeLog("OnPlayerConnect ip=" + describeValue(ip));
+// Liberty Network's observed GTAC convention: these lifecycle events have
+// zero arguments, so discover join/quit clients by diffing getClients().
+addEventHandler("OnPlayerJoined", function() {
+    runServerProbe("OnPlayerJoined");
 });
 
-addEventHandler("OnPlayerQuit", function(event, client) {
-    probeLog("OnPlayerQuit client=" + probeRead("quit client.name", () => client ? client.name : null));
+addEventHandler("OnPlayerQuit", function() {
+    runServerProbe("OnPlayerQuit");
 });
 
 addEventHandler("OnPedSpawn", function(event, ped) {
     probeLog("OnPedSpawn ped.id=" + probeRead("spawn ped.id", () => ped ? ped.id : null)
         + " ped.name=" + probeRead("spawn ped.name", () => ped ? ped.name : null)
         + " ped.type=" + probeRead("spawn ped.type", () => ped ? ped.type : null));
-});
-
-addEventHandler("OnPlayerJoin", function(event, client) {
-    probeLog("OnPlayerJoin client=" + probeRead("client.name", () => client.name)
-        + " (connection in progress; player enumeration may not be populated yet)");
-    runServerProbe();
-});
-
-addEventHandler("OnPlayerJoined", function(event, client) {
-    probeLog("OnPlayerJoined client=" + probeRead("client.name", () => client.name));
-    const joinedPlayer = probeRead("joined client.player", () => client ? client.player : null);
-    if (joinedPlayer) probePlayer(joinedPlayer, "joined-client");
-    runServerProbe();
-});
-
-addEventHandler("OnPedEnterVehicle", function(event) {
-    const args = Array.prototype.slice.call(arguments, 1);
-    probeLog("OnPedEnterVehicle args=" + describeValue(args));
-});
-
-addEventHandler("OnPedExitVehicle", function(event) {
-    const args = Array.prototype.slice.call(arguments, 1);
-    probeLog("OnPedExitVehicle args=" + describeValue(args));
-});
-
-addEventHandler("OnAddIVNetworkEvent", function(event, ...args) {
-    probeLog("OnAddIVNetworkEvent rawArgs=" + describeValue(args)
-        + " argTypes=" + describeValue(args.map(value => value === null ? "null" : typeof value)));
-    // Intentionally do not cancel or relay native events.
+    // A spawn may happen after the client has joined; re-enumerate to inspect
+    // the associated client.player handle without assuming event ordering.
+    runServerProbe("OnPedSpawn");
 });
 
 addNetworkHandler("syncprobe:reliable", function(client, ...payload) {
@@ -164,9 +180,7 @@ addNetworkHandler("syncprobe:unreliable", function(client, ...payload) {
 });
 
 addCommandHandler("syncprobe", function(command, parameters, client) {
-    if (client && client.console !== true) {
-        return;
-    }
+    if (client && client.console !== true) return;
     probeLog("manual server probe requested");
-    runServerProbe();
+    runServerProbe("manual-command");
 });
