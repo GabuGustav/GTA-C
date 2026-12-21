@@ -109,7 +109,14 @@ addEventHandler("OnResourceStart", function(event, resource) {
 });
 
 addEventHandler("OnPlayerJoin", function(event, client) {
-    probeLog("OnPlayerJoin client=" + probeRead("client.name", () => client.name));
+    probeLog("OnPlayerJoin client=" + probeRead("client.name", () => client.name)
+        + " (connection in progress; player enumeration may not be populated yet)");
+    runServerProbe();
+});
+
+addEventHandler("OnPlayerJoined", function(event, client) {
+    probeLog("OnPlayerJoined client=" + probeRead("client.name", () => client.name));
+    probeRead("joined client.player", () => client.player);
     runServerProbe();
 });
 
@@ -132,16 +139,16 @@ addEventHandler("OnAddIVNetworkEvent", function(event, client, type, name, data1
     // Intentionally do not cancel or relay native events.
 });
 
-addNetworkHandler("syncprobe:reliable", function(client, token, sequence) {
+addNetworkHandler("syncprobe:reliable", function(client, ...payload) {
     probeLog("reliable request sender=" + describeValue(client ? client.name : null)
-        + " token=" + describeValue(token) + " sequence=" + describeValue(sequence));
-    triggerNetworkEvent("syncprobe:reliable:reply", client, token, sequence);
+        + " payload=" + describeValue(payload));
+    triggerNetworkEvent("syncprobe:reliable:reply", client, ...payload);
 });
 
-addNetworkHandler("syncprobe:unreliable", function(client, token, sequence) {
+addNetworkHandler("syncprobe:unreliable", function(client, ...payload) {
     probeLog("unreliable request sender=" + describeValue(client ? client.name : null)
-        + " token=" + describeValue(token) + " sequence=" + describeValue(sequence));
-    triggerNetworkEvent("syncprobe:unreliable:reply", client, token, sequence);
+        + " payload=" + describeValue(payload));
+    triggerNetworkEvent("syncprobe:unreliable:reply", client, ...payload);
 });
 
 addCommandHandler("syncprobe", function(command, parameters, client) {
