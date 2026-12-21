@@ -108,7 +108,9 @@ Only the current owner may submit normal vehicle state. A stale owner epoch is r
 - `OWNERSHIP_DENIED`
 - `OWNERSHIP_HEARTBEAT`
 
-Ownership grants include an incrementing epoch. All updates from earlier epochs are invalid after a handoff. The server resolves timeouts and disconnects.
+Ownership grants include an incrementing application-level epoch. All custom updates from earlier epochs are invalid after a handoff. The server resolves timeouts and disconnects.
+
+This application authority is separate from GTA Connected's native element syncer. The platform exposes a server-controlled `element.syncer` / `element.setSyncer` mechanism, with a warning against assigning a vehicle syncer to anyone other than its driver. The implementation must probe native syncer behavior first and must not create a competing vehicle authority layer. Custom ownership epochs should guard custom protocol messages; native syncer assignment remains under a separately verified policy.
 
 ### 4.5 Occupancy
 
