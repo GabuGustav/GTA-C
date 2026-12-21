@@ -1,0 +1,5 @@
+<meta>
+    <info author="Bread" name="TrafficFlow" version="1.0.0" type="script" description="Periodically loads vehicle models into client memory to encourage more diverse traffic." />
+	
+    <script src="TrafficFlow.Client.lua" type="client" language="lua" />
+</meta>

@@ -24,7 +24,7 @@
     <script language="javascript" type="client" src="client/traffic.js" />
 
     <!-- Diagnostics — set DEBUG_HUD: false in config for production -->
-    <script language="javascript" type="client" src="diagnostics/diag_logger.js" />
-    <script language="javascript" type="client" src="diagnostics/diag_hud.js" />
+    <script language="javascript" type="client" src="diagnostics/diag_logger.js" /> 
+    <script language="javascript" type="client" src="diagnostics/diag_hud.js" /> 
 
 </resource>
