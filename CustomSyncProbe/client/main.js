@@ -133,3 +133,10 @@ addNetworkHandler("syncprobe:unreliable:reply", function(token, sequence) {
     probeLog("unreliable round-trip reply token=" + describeValue(token)
         + " sequence=" + describeValue(sequence));
 });
+
+addCommandHandler("syncprobe", function(command, parameters) {
+    probeLog("manual probe requested");
+    runClientProbe();
+    triggerNetworkEvent("syncprobe:reliable", null, "manual-probe", 3);
+    triggerNetworkEventUnreliable("syncprobe:unreliable", null, "manual-probe", 4);
+});
