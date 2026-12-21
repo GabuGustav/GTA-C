@@ -282,3 +282,23 @@ This version pair is protocol-version aligned according to the official compatib
 References:
 - https://gtaconnected.com/downloads/
 - https://gtaconnected.com/networkVersions/
+
+
+## 10. Compatibility probe implementation status
+
+A separate resource, `CustomSyncProbe`, has been added on the planning branch. It is deliberately isolated from the existing `CustomSync` resource.
+
+Probe files:
+- `CustomSyncProbe/meta.xml`
+- `CustomSyncProbe/server/main.js`
+- `CustomSyncProbe/client/main.js`
+
+The probe is diagnostic-only:
+- Reads player and vehicle properties behind per-read exception guards.
+- Attempts to enumerate vehicle occupants without changing seats or ownership.
+- Logs candidate entry/exit callbacks and `OnAddIVNetworkEvent` payload fields.
+- Sends one small round-trip message through each documented custom event function.
+- Does not cancel native IV events, change syncers, move entities, set health, or relay damage.
+- Supports a manual `/syncprobe` client command and server-console `syncprobe` command for repeat scans after spawning/entering a vehicle.
+
+**Not yet runtime-verified:** the resource has not been run on the user's server/client. Static source review is not proof that the event handlers or properties work in TBOGT. No second-client test is available, so no cross-client synchronization conclusion can be drawn.
