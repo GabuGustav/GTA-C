@@ -267,3 +267,18 @@ The project is complete only when all supported subsystems have:
 - GTA Connected scripting interface: https://wiki.gtaconnected.com/ScriptingInterface
 - https://gabrielgambetta.com/client-side-prediction-server-reconciliation.html
 - https://snapnet.dev/blog/netcode-architectures-part-3-snapshot-interpolation/
+
+
+## 9. Confirmed development environment
+
+Recorded from the user on 2026-12-21:
+- GTA Connected server: **1.7.3**.
+- GTA Connected client: **latest available** (the official downloads page currently lists **1.10.2**).
+- The official network-version compatibility table groups client 1.10.2 and server 1.7.3 under **Network Version 29**.
+- Target episode: TBOGT; verify the actual server setting is `iv_episode=2`.
+
+This version pair is protocol-version aligned according to the official compatibility table. It does not prove TBOGT-specific script API behavior. Phase 1 must still run the read-only capability probe against the actual server/client installation. The exact client build should be logged by the probe rather than inferred from the word "latest".
+
+References:
+- https://gtaconnected.com/downloads/
+- https://gtaconnected.com/networkVersions/
