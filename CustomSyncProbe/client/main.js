@@ -43,6 +43,16 @@ function probeVector(label, vector) {
     probeRead(label + ".z", () => vector.z);
 }
 
+function describePed(ped) {
+    if (ped === null) return "null";
+    if (ped === undefined) return "undefined";
+    return {
+        id: probeRead("occupant.id", () => ped.id),
+        type: probeRead("occupant.type", () => ped.type),
+        name: probeRead("occupant.name", () => ped.name)
+    };
+}
+
 function probeVehicle(vehicle, index) {
     if (!vehicle) return;
     const label = "vehicle[" + index + "]";
@@ -64,16 +74,56 @@ function probeVehicle(vehicle, index) {
         return natives.getCarModel(vehicle);
     });
 
-    probeRead(label + ".getOccupants()", () => {
-        if (typeof vehicle.getOccupants !== "function") {
-            return "METHOD_UNAVAILABLE";
+    // Test the object API used by test/client/taxipassenger.js.
+    probeRead(label + ".getOccupant typeof", () => typeof vehicle.getOccupant);
+    if (typeof vehicle.getOccupant === "function") {
+        for (let seat = 0; seat <= 7; seat++) {
+            probeRead(label + ".getOccupant(" + seat + ")", () => {
+                const ped = vehicle.getOccupant(seat);
+                if (ped === null || ped === undefined) return ped;
+                return {
+                    id: ped.id,
+                    type: ped.type,
+                    name: ped.name
+                };
+            });
         }
-        const occupants = vehicle.getOccupants();
-        return {
-            isArray: Array.isArray(occupants),
-            count: Array.isArray(occupants) ? occupants.length : -1
-        };
-    });
+    } else {
+        probeLog(label + ".getOccupant = METHOD_UNAVAILABLE");
+    }
+
+    // Inspect the aggregate occupant API and its actual entries.
+    probeRead(label + ".getOccupants typeof", () => typeof vehicle.getOccupants);
+    if (typeof vehicle.getOccupants === "function") {
+        probeRead(label + ".getOccupants()", () => {
+            const occupants = vehicle.getOccupants();
+            if (!Array.isArray(occupants)) {
+                return { isArray: false, returnedType: typeof occupants, value: describeValue(occupants) };
+            }
+            return {
+                isArray: true,
+                count: occupants.length,
+                entries: occupants.map((ped, seat) => ({
+                    seat: seat,
+                    id: ped ? ped.id : null,
+                    type: ped ? ped.type : null,
+                    name: ped ? ped.name : null
+                }))
+            };
+        });
+    } else {
+        probeLog(label + ".getOccupants = METHOD_UNAVAILABLE");
+    }
+
+    // Compare the native driver lookup with indexed seat zero.
+    probeRead(label + ".native.getDriverOfCar typeof", () =>
+        typeof natives !== "undefined" && natives ? typeof natives.getDriverOfCar : "NATIVES_UNAVAILABLE");
+    if (typeof natives !== "undefined" && natives && typeof natives.getDriverOfCar === "function") {
+        probeRead(label + ".native.getDriverOfCar()", () => {
+            const driver = natives.getDriverOfCar(vehicle);
+            return driver ? { id: driver.id, type: driver.type, name: driver.name } : driver;
+        });
+    }
 }
 
 function runClientProbe() {
