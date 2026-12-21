@@ -136,6 +136,9 @@ No simulated test may be reported as proof of real multiplayer correctness.
 ### Phase 6 — Combat synchronization
 
 **Tasks**
+- Investigate GTA IV `OnAddIVNetworkEvent` / `WEAPON_DAMAGE_EVENT` (type 3) under TBOGT custom sync before designing replacement hit detection.
+- Determine the exact meaning and trust level of the native event payload; test whether it represents an attempted or already-decided damage event.
+- Separate damage replication from server-side hit validation and lag compensation.
 - Inventory TBOGT weapon, shooting, damage, raycast/collision and relevant native capabilities.
 - Design shot timestamps and bounded rewind policy.
 - Maintain historical player/vehicle state at a bounded cadence.
