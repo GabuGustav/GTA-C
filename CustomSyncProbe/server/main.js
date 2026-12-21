@@ -108,6 +108,20 @@ addEventHandler("OnResourceStart", function(event, resource) {
     }
 });
 
+addEventHandler("OnPlayerConnect", function(event, ip) {
+    probeLog("OnPlayerConnect ip=" + describeValue(ip));
+});
+
+addEventHandler("OnPlayerQuit", function(event, client) {
+    probeLog("OnPlayerQuit client=" + probeRead("quit client.name", () => client ? client.name : null));
+});
+
+addEventHandler("OnPedSpawn", function(event, ped) {
+    probeLog("OnPedSpawn ped.id=" + probeRead("spawn ped.id", () => ped ? ped.id : null)
+        + " ped.name=" + probeRead("spawn ped.name", () => ped ? ped.name : null)
+        + " ped.type=" + probeRead("spawn ped.type", () => ped ? ped.type : null));
+});
+
 addEventHandler("OnPlayerJoin", function(event, client) {
     probeLog("OnPlayerJoin client=" + probeRead("client.name", () => client.name)
         + " (connection in progress; player enumeration may not be populated yet)");
@@ -116,7 +130,8 @@ addEventHandler("OnPlayerJoin", function(event, client) {
 
 addEventHandler("OnPlayerJoined", function(event, client) {
     probeLog("OnPlayerJoined client=" + probeRead("client.name", () => client.name));
-    probeRead("joined client.player", () => client.player);
+    const joinedPlayer = probeRead("joined client.player", () => client ? client.player : null);
+    if (joinedPlayer) probePlayer(joinedPlayer, "joined-client");
     runServerProbe();
 });
 
@@ -130,12 +145,9 @@ addEventHandler("OnPedExitVehicle", function(event) {
     probeLog("OnPedExitVehicle args=" + describeValue(args));
 });
 
-addEventHandler("OnAddIVNetworkEvent", function(event, client, type, name, data1, data2) {
-    probeLog("OnAddIVNetworkEvent sender=" + describeValue(client ? client.name : null)
-        + " type=" + describeValue(type)
-        + " name=" + describeValue(name)
-        + " data1=" + describeValue(data1)
-        + " data2=" + describeValue(data2));
+addEventHandler("OnAddIVNetworkEvent", function(event, ...args) {
+    probeLog("OnAddIVNetworkEvent rawArgs=" + describeValue(args)
+        + " argTypes=" + describeValue(args.map(value => value === null ? "null" : typeof value)));
     // Intentionally do not cancel or relay native events.
 });
 
