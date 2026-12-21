@@ -218,6 +218,26 @@ A documented API with no episode compatibility entry is not automatically TBOGT-
 
 
 
+
+### Runtime observation — client vehicle model lookup
+
+A TBOGT client probe returned the following for a handle classified as `ELEMENT_VEHICLE`:
+
+```text
+vehicle[27].type = 142
+vehicle[27].isType(ELEMENT_VEHICLE) = true
+vehicle[27].model = undefined
+vehicle[27].native.getCarModel = -956048545
+```
+
+The native call therefore returned a numeric model hash for at least one actual vehicle handle in the tested client session. Interpreting the 32-bit bit pattern as unsigned gives `0xC703DB5F`. The probe should preserve the raw return value for diagnostics and may normalize it with an unsigned 32-bit conversion for internal comparisons.
+
+This is **runtime-verified for one observed handle**, not yet proof that every vehicle class/handle is accepted or that the model remains stable across repeated scans. The log also confirms that `natives.getVehicleFromNetworkId` is exposed as a function; it does not yet verify a valid network-ID lookup.
+
+One scan reported `getVehicles() = []`, while a later scan included at least 28 indexed vehicles. These are separate observations and do not establish why the list was empty in the first scan. Capture resource-start timing, player spawn state, and a later manual scan before assigning a cause.
+
+The same log reported `OnAddIVNetworkEvent` type 5, `GAME_CLOCK_AND_WEATHER_EVENT`; this is not the type-3 `WEAPON_DAMAGE_EVENT` needed for combat investigation.
+
 ## 10. Local vehicle handles, model hashes, and GTA IV network IDs
 
 The GTA Connected GTA IV client-native reference documents:
