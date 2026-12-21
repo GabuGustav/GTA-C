@@ -159,6 +159,8 @@ The server arbitrates protocol state and ownership. Actual occupancy authority d
 
 ### 5.5 Combat
 
+Before inventing custom hit detection, investigate GTA Connected's GTA IV `OnAddIVNetworkEvent` path and native event type `WEAPON_DAMAGE_EVENT` (type 3). The platform documentation says GTA IV damage events are not automatically synchronized under custom sync when NativeMP is disabled. This path may address damage replication, but it must not be mistaken for server-side hit validation or lag compensation. See [gtac-api-compatibility-research.md](gtac-api-compatibility-research.md).
+
 Combat must be designed now and implemented after stable player/vehicle state.
 
 Proposed flow:
