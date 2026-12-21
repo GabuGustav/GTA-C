@@ -215,3 +215,41 @@ A documented API with no episode compatibility entry is not automatically TBOGT-
 | Server has early enter and exit events | Official GTA Connected documentation | Episode-specific firing and actual seat-state reliability |
 | Most familiar scripting functions/properties may be absent server-side | Community GTA Connected sync project | Exact list of server-side capabilities |
 | Server can fully validate combat geometry | Not established | Requires server API inventory and runtime probe |
+
+
+## 9. Target build baseline — 2026-12-21
+
+The user reports the following installed environment:
+
+| Component | Version | Evidence |
+|---|---|---|
+| GTA Connected client | Latest available; official downloads page currently lists 1.10.2 | User report + official downloads page |
+| GTA Connected server | 1.7.3 | User report + official downloads page |
+| Network protocol version | 29 | Official network-version compatibility table groups client 1.10.2 and server 1.7.3 under Network Version 29 |
+| GTA IV episode | TBOGT (expected `iv_episode=2`) | User's target; must still verify server configuration |
+
+The official downloads page currently lists client 1.10.2 and server 1.7.3. The network-version table lists both versions under Network Version 29, so the reported client/server pair is documented as sharing a network version. This establishes protocol-version alignment, not proof that every scripting API or TBOGT resource is compatible.
+
+Sources:
+- https://gtaconnected.com/downloads/
+- https://gtaconnected.com/networkVersions/
+
+### Correction: `vehicle.getOccupants()` compatibility evidence
+
+The current `vehicle.getOccupants` API page describes the method as shared between server and client and says it returns an indexed array of ped handles. However, the current page's Compatibility section explicitly says there is no compatibility information. Earlier wording in this document that described the page as explicitly displaying GTA IV compatibility was incorrect and is superseded by this correction.
+
+Treat `vehicle.getOccupants()` as **documented shared API, GTA IV/TBOGT runtime compatibility unknown**. It remains a high-priority runtime probe candidate, not a confirmed TBOGT dependency.
+
+Source:
+- https://wiki.gtaconnected.com/vehicle.getOccupants
+
+### Updated probe baseline
+
+The compatibility probe should identify the runtime as client 1.10.2 (or log the actual client build if the user's "latest" installation differs), server 1.7.3, network version 29, and TBOGT episode 2. It must separately test:
+- server-side and client-side `vehicle.getOccupants()`;
+- `ped.vehicle` and `ped.isEnteringVehicle`;
+- `vehicle.syncer`, `vehicle.isSyncer`, and server-side `vehicle.setSyncer`;
+- `OnAddIVNetworkEvent` and the type-3 damage event callback values;
+- custom event round trips using both event functions.
+
+Do not treat matching network version 29 as a substitute for these runtime checks.
