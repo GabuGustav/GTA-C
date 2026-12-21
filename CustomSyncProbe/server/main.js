@@ -47,6 +47,7 @@ function probeVehicle(vehicle, label) {
     probeRead(label + ".engine", () => vehicle.engine);
     probeRead(label + ".syncer", () => vehicle.syncer);
     probeRead(label + ".isSyncer", () => vehicle.isSyncer);
+    probeRead(label + ".setSyncer typeof", () => typeof vehicle.setSyncer);
     probeRead(label + ".getOccupants typeof", () => typeof vehicle.getOccupants);
     probeRead(label + ".getOccupants()", () => {
         if (typeof vehicle.getOccupants !== "function") return "METHOD_UNAVAILABLE";
@@ -115,8 +116,8 @@ function reconcileClientRegistry(reason) {
         const key = String(client.index);
         current[key] = client;
         if (!knownClients[key]) {
-            probeLog("registry detected JOIN index=" + key + " name=" + describeValue(client.name)
-                + " reason=" + reason);
+            probeLog((reason === "resource-start" ? "registry seeded PRESENT" : "registry detected JOIN")
+                + " index=" + key + " name=" + describeValue(client.name) + " reason=" + reason);
         }
     });
 
@@ -165,6 +166,12 @@ addEventHandler("OnPedSpawn", function(event, ped) {
     // A spawn may happen after the client has joined; re-enumerate to inspect
     // the associated client.player handle without assuming event ordering.
     runServerProbe("OnPedSpawn");
+});
+
+addEventHandler("OnAddIVNetworkEvent", function(event, ...args) {
+    probeLog("OnAddIVNetworkEvent rawArgs=" + describeValue(args)
+        + " argTypes=" + describeValue(args.map(value => value === null ? "null" : typeof value)));
+    // Intentionally do not cancel or relay native events.
 });
 
 addNetworkHandler("syncprobe:reliable", function(client, ...payload) {
