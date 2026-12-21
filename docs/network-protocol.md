@@ -120,7 +120,7 @@ This application authority is separate from GTA Connected's native element synce
 - `OCCUPANCY_RELEASED`
 - `OCCUPANCY_RESYNC`
 
-The current documented API makes `ped.vehicle` (shared, GTA IV compatibility shown) the primary candidate for observing current occupancy. `ped.isEnteringVehicle` is also shared with GTA IV compatibility shown. Compatibility for `ped.seat`, `ped.isExitingVehicle`, and vehicle transition events is not sufficiently established.
+The current documented API makes `vehicle.getOccupants()` (shared server/client method, GTA IV compatibility shown) and `ped.vehicle` (shared property, GTA IV compatibility shown) the primary occupancy observations. Compare both to detect inconsistent state. `ped.isEnteringVehicle` is also shared with GTA IV compatibility shown. Compatibility for `ped.seat`, `ped.isExitingVehicle`, and vehicle transition events is not sufficiently established.
 
 Each protocol transition carries a transition ID, player ID, vehicle ID/generation, requested seat when verified, and expected prior state. The server should reconcile requests against its observed `ped.vehicle` state where that property works in TBOGT. Never infer a confirmed seat from an early enter event. If server occupancy observation is unavailable, client-reported state must be labeled as a weaker trust fallback. Delayed transitions cannot overwrite a newer accepted transition.
 
