@@ -70,21 +70,21 @@ function runClientProbe() {
         probeRead("localPlayer.health", () => player.health);
         probeRead("localPlayer.armour", () => player.armour);
         probeRead("localPlayer.weapon", () => player.weapon);
-        probeRead("localPlayer.vehicle", () => player.vehicle);
+        const currentVehicle = probeRead("localPlayer.vehicle", () => player.vehicle);
+        if (currentVehicle) probeVehicle(currentVehicle, "localPlayer.vehicle");
         probeRead("localPlayer.seat", () => player.seat);
         probeRead("localPlayer.isEnteringVehicle", () => player.isEnteringVehicle);
         probeRead("localPlayer.isExitingVehicle", () => player.isExitingVehicle);
         probeRead("localPlayer.syncer", () => player.syncer);
+        probeRead("localPlayer.type", () => player.type);
+        probeRead("localPlayer.isType", () => typeof player.isType === "function" ? player.isType(ELEMENT_PLAYER) : "METHOD_UNAVAILABLE");
     }
 
     probeRead("getVehicles typeof", () => typeof getVehicles);
     const vehicles = probeRead("getVehicles()", () => getVehicles());
     if (Array.isArray(vehicles)) {
         probeLog("vehicle count=" + vehicles.length);
-        vehicles.slice(0, 10).forEach((vehicle, index) => probeVehicle(vehicle, index));
-        if (vehicles.length > 10) {
-            probeLog("vehicle scan capped at 10 of " + vehicles.length);
-        }
+        vehicles.forEach((vehicle, index) => probeVehicle(vehicle, index));
     }
 
     probeLog("---- capability scan end ----");
@@ -99,30 +99,13 @@ addEventHandler("OnResourceStart", function(event, resource) {
     }
 });
 
-addEventHandler("OnPedEnteringVehicle", function(event) {
-    probeLog("OnPedEnteringVehicle args=" + describeValue(Array.prototype.slice.call(arguments, 1)));
-});
-addEventHandler("OnPedEnteredVehicle", function(event) {
-    probeLog("OnPedEnteredVehicle args=" + describeValue(Array.prototype.slice.call(arguments, 1)));
-});
-addEventHandler("OnPedExitingVehicle", function(event) {
-    probeLog("OnPedExitingVehicle args=" + describeValue(Array.prototype.slice.call(arguments, 1)));
-});
-addEventHandler("OnPedExitedVehicle", function(event) {
-    probeLog("OnPedExitedVehicle args=" + describeValue(Array.prototype.slice.call(arguments, 1)));
-});
-addEventHandler("OnPedEnterVehicle", function(event) {
-    probeLog("OnPedEnterVehicle args=" + describeValue(Array.prototype.slice.call(arguments, 1)));
-});
-addEventHandler("OnPedExitVehicle", function(event) {
-    probeLog("OnPedExitVehicle args=" + describeValue(Array.prototype.slice.call(arguments, 1)));
+addEventHandler("OnPedSpawn", function(event, ...args) {
+    probeLog("OnPedSpawn rawArgs=" + describeValue(args));
 });
 
-addEventHandler("OnAddIVNetworkEvent", function(event, client, type, name, data1, data2) {
-    probeLog("OnAddIVNetworkEvent type=" + describeValue(type)
-        + " name=" + describeValue(name)
-        + " data1=" + describeValue(data1)
-        + " data2=" + describeValue(data2));
+addEventHandler("OnAddIVNetworkEvent", function(event, ...args) {
+    probeLog("OnAddIVNetworkEvent rawArgs=" + describeValue(args)
+        + " argTypes=" + describeValue(args.map(value => value === null ? "null" : typeof value)));
 });
 
 addNetworkHandler("syncprobe:reliable:reply", function(token, sequence) {
