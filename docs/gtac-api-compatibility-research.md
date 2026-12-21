@@ -144,6 +144,32 @@ Architecture consequence:
 Reference:
 - https://github.com/VortrexFTW/gtac_sync
 
+## 6. GTA IV native damage event path
+
+GTA Connected documents the GTA IV network event type `3` as `WEAPON_DAMAGE_EVENT`. The `OnAddIVNetworkEvent` event is documented for GTA IV and is available on both server and client. Its callback exposes the sending client, event type, client name, and two integer data fields; it is cancellable.
+
+The Native Multiplayer documentation makes a key distinction:
+- NativeMP enabled: Rockstar's native multiplayer sync is passed through the server.
+- NativeMP disabled: GTA Connected uses its custom sync and tracks elements server-side, but some internal GTA IV events are not automatically synchronized. The documentation specifically gives player damage as an example and says a resource must handle the missing event synchronization.
+
+This is directly relevant to the observed combat mismatch when NativeMP is disabled. It is a documented platform limitation, not proof that the current resource handles the event correctly.
+
+Required investigation:
+- Inspect the exact documented/official damage-sync example when accessible, or reconstruct its behavior only from verified event documentation and controlled tests.
+- Capture the full `OnAddIVNetworkEvent` callback values for `WEAPON_DAMAGE_EVENT` in TBOGT.
+- Determine what `Data1` and `Data2` represent for this event; do not guess their encoding.
+- Establish whether the event reports a damage attempt, accepted damage, target identity, weapon, or other data, and whether it can be safely relayed/replayed.
+- Test cancellation and duplicate handling.
+- Verify whether the native event carries enough information to validate hits or merely to propagate damage already decided by a client.
+- Compare behavior with NativeMP enabled and disabled, changing no other configuration at the same time.
+
+Do not equate damage-event replication with lag compensation. This path may repair cross-client damage consistency, but historical hit validation and fairness under asymmetric latency remain separate capabilities.
+
+Sources:
+- https://wiki.gtaconnected.com/OnAddIVNetworkEvent
+- https://wiki.gtaconnected.com/Resources/GTAIV/Events
+- https://wiki.gtaconnected.com/NativeMultiplayer
+
 ## 6. TBOGT game-mode identifiers
 
 GTA Connected's documented GTA IV game-mode list includes TBOGT-specific modes:
