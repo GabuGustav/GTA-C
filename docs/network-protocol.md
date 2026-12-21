@@ -138,6 +138,8 @@ Lifecycle events are idempotent and versioned. A new generation invalidates old 
 
 ### 4.7 Combat
 
+Investigate the platform's GTA IV `OnAddIVNetworkEvent` event and `WEAPON_DAMAGE_EVENT` type 3 before finalizing the custom combat transport. In custom-sync mode, GTA Connected documents that native player-damage events are not automatically synchronized. The event payload's `Data1`/`Data2` meaning must be established from verified documentation or runtime traces; never infer it. Damage-event relay and lag-compensated hit validation are separate features.
+
 - `SHOT_REQUEST`
 - `SHOT_RESULT`
 - `DAMAGE_CONFIRMED`
