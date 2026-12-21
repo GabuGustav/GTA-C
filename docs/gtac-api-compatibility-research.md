@@ -217,6 +217,32 @@ A documented API with no episode compatibility entry is not automatically TBOGT-
 | Server can fully validate combat geometry | Not established | Requires server API inventory and runtime probe |
 
 
+
+## 10. Local vehicle handles, model hashes, and GTA IV network IDs
+
+The GTA Connected GTA IV client-native reference documents:
+
+| Native | Signature | Documented return | Probe status |
+|---|---|---|---|
+| `natives.getCarModel(vehicle)` | `getCarModel(Vehicle vehicle)` | `uint` model hash | Added to CustomSyncProbe; TBOGT runtime result pending |
+| `natives.getVehicleFromNetworkId(netid)` | `getVehicleFromNetworkId(int netid)` | `Vehicle` handle | Probe checks function availability only; behavior pending |
+
+Sources:
+- https://wiki.gtaconnected.com/Client/Natives/IV
+- https://wiki.gtaconnected.com/Client/Natives/IV/All
+
+The current client probe has reported local player and vehicle wrappers with `id = -1`, and the `vehicle.model` property is undefined in that scan. This does not establish that every such game-world entity is permanently local-only; it establishes only that these wrappers did not expose a usable GTA Connected element ID or model property in that observation.
+
+Design and test implications:
+- Call `natives.getCarModel(vehicle)` against the actual handles returned by `getVehicles()`, with per-handle exception handling. Record the raw return value; do not silently coerce it.
+- Compare repeated scans of the same observable vehicle to determine whether the returned model hash remains stable.
+- Check whether `natives.getVehicleFromNetworkId` exists, but do not call it with guessed IDs. A valid network ID must come from a documented/observed source.
+- Do not assume a GTA IV native network ID is interchangeable with a GTA Connected `element.id`, a local script handle, or an application-level `syncId`.
+- If application-level IDs are needed, allocate them server-side and map them to local handles separately on each client. Never transmit a local handle as a cross-client identity.
+- Ambient traffic should remain outside synchronization until an explicit promotion/ownership policy selects a vehicle. Remote-created or remotely tracked vehicles must be tagged locally and excluded from ambient discovery to prevent feedback loops.
+
+The native signatures are documented, but neither native's behavior on the exact client 1.10.2 / server 1.7.3 / TBOGT episode 2 setup is yet runtime-verified.
+
 ## 9. Target build baseline — 2026-12-21
 
 The user reports the following installed environment:

@@ -57,6 +57,12 @@ function probeVehicle(vehicle, index) {
     probeRead(label + ".syncer", () => vehicle.syncer);
     probeRead(label + ".isSyncer", () => vehicle.isSyncer);
     probeRead(label + ".model", () => vehicle.model);
+    probeRead(label + ".native.getCarModel", () => {
+        if (typeof natives === "undefined" || !natives || typeof natives.getCarModel !== "function") {
+            return "NATIVE_UNAVAILABLE";
+        }
+        return natives.getCarModel(vehicle);
+    });
 
     probeRead(label + ".getOccupants()", () => {
         if (typeof vehicle.getOccupants !== "function") {
@@ -92,6 +98,12 @@ function runClientProbe() {
         probeRead("localPlayer.type", () => player.type);
         probeRead("localPlayer.isType", () => typeof player.isType === "function" ? player.isType(ELEMENT_PLAYER) : "METHOD_UNAVAILABLE");
     }
+
+    probeRead("natives typeof", () => typeof natives);
+    probeRead("natives.getCarModel typeof", () =>
+        typeof natives !== "undefined" && natives ? typeof natives.getCarModel : "NATIVES_UNAVAILABLE");
+    probeRead("natives.getVehicleFromNetworkId typeof", () =>
+        typeof natives !== "undefined" && natives ? typeof natives.getVehicleFromNetworkId : "NATIVES_UNAVAILABLE");
 
     probeRead("getVehicles typeof", () => typeof getVehicles);
     const vehicles = probeRead("getVehicles()", () => getVehicles());
