@@ -136,12 +136,11 @@ addEventHandler("OnResourceStart", function(event, resource) {
 });
 
 addEventHandler("OnPedSpawn", function(event, ...args) {
-    probeLog("OnPedSpawn rawArgs=" + describeValue(args));
+    probeLog("OnPedSpawn observed");
 });
 
 addEventHandler("OnAddIVNetworkEvent", function(event, ...args) {
-    probeLog("OnAddIVNetworkEvent rawArgs=" + describeValue(args)
-        + " argTypes=" + describeValue(args.map(value => value === null ? "null" : typeof value)));
+    probeLog("OnAddIVNetworkEvent observed");
 });
 
 addNetworkHandler("syncprobe:reliable:reply", function(token, sequence) {
