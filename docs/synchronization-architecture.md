@@ -145,7 +145,7 @@ Proposed states:
 - Exiting vehicle.
 - Transition unresolved.
 
-The current GTA Connected documentation identifies `ped.vehicle` as a shared read-only property with GTA IV compatibility explicitly displayed. It is the primary candidate for observing confirmed current occupancy on the server and client. `ped.isEnteringVehicle` is similarly documented as shared and GTA IV-compatible. By contrast, GTA IV compatibility for `ped.seat`, `ped.isExitingVehicle`, and the vehicle-entry/exit event callbacks is unspecified or incomplete. All require runtime verification in TBOGT.
+The current GTA Connected documentation identifies `ped.vehicle` as a shared read-only property with GTA IV compatibility explicitly displayed. It is a candidate for observing current occupancy on the server and client. More importantly, `vehicle.getOccupants()` is a shared server/client method whose page explicitly displays GTA IV compatibility and returns an indexed array of all peds in a vehicle. Use these as the primary occupancy observations, then compare their results for consistency. `ped.isEnteringVehicle` is similarly documented as shared and GTA IV-compatible. By contrast, GTA IV compatibility for `ped.seat`, `ped.isExitingVehicle`, and the vehicle-entry/exit event callbacks is unspecified or incomplete. All require runtime verification in TBOGT.
 
 Design:
 - Poll `ped.vehicle` to establish current occupancy where supported.
