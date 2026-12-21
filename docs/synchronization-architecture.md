@@ -145,7 +145,17 @@ Proposed states:
 - Exiting vehicle.
 - Transition unresolved.
 
-The server validates vehicle identity, seat availability, and transition order. A transition should have an ID so delayed enter/exit messages cannot undo a newer transition. A client must not independently invent a confirmed seat assignment.
+The current GTA Connected documentation identifies `ped.vehicle` as a shared read-only property with GTA IV compatibility explicitly displayed. It is the primary candidate for observing confirmed current occupancy on the server and client. `ped.isEnteringVehicle` is similarly documented as shared and GTA IV-compatible. By contrast, GTA IV compatibility for `ped.seat`, `ped.isExitingVehicle`, and the vehicle-entry/exit event callbacks is unspecified or incomplete. All require runtime verification in TBOGT.
+
+Design:
+- Poll `ped.vehicle` to establish current occupancy where supported.
+- Use verified event callbacks and entering/exiting flags as transition hints only.
+- Do not treat an early enter event as proof that the ped successfully became seated.
+- Verify `ped.seat` before using it to distinguish driver/passenger seats.
+- Keep transition IDs and timeout-based reconciliation so delayed events cannot undo a newer observed state.
+- If server-side occupancy polling fails in the target build, explicitly downgrade to client-reported observations with weaker trust and periodic reconciliation.
+
+The server arbitrates protocol state and ownership. Actual occupancy authority depends on the verified server-side properties and must not be overstated.
 
 ### 5.5 Combat
 
