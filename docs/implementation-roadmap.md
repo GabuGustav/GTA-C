@@ -115,8 +115,9 @@ No simulated test may be reported as proof of real multiplayer correctness.
 
 **Tasks**
 - Implement explicit ownership requests, grants, revocation, epochs, and timeout handling.
-- Verify TBOGT vehicle entry/exit detection using supported APIs.
-- Implement driver/passenger transition state machine.
+- Verify TBOGT occupancy polling using shared `ped.vehicle` and `ped.isEnteringVehicle` properties.
+- Probe `ped.seat`, `ped.isExitingVehicle`, and client/server entry/exit callbacks independently; do not assume GTA IV compatibility where the docs do not specify it.
+- Implement driver/passenger transition state machine using verified observations, with client events as hints rather than the sole source of truth.
 - Implement vehicle snapshots and remote presentation.
 - Handle vehicle spawn/despawn, destruction, owner disconnect, and handoff.
 - Prevent multiple clients from applying authoritative physics to the same vehicle.
