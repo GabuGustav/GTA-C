@@ -73,7 +73,7 @@ Minutes-long stale states are not an acceptable normal consequence of a 300 ms c
 | Protocol validator | Message schema, version, sequence and timestamp checks |
 | Clock service | Server-relative time and client clock-offset estimates |
 | Entity registry | Player/vehicle identity and lifecycle |
-| Ownership manager | Exclusive authority and safe handoff |
+| Ownership manager | Application-level authority and safe handoff, coordinated with GTA Connected's built-in entity syncer |
 | Player state service | Accepted player movement/state |
 | Vehicle state service | Accepted vehicle physics/state |
 | Occupancy service | Driver/passenger relationship and transition state |
@@ -270,3 +270,8 @@ The design is ready for implementation only when:
 - Gabriel Gambetta, Client-Side Prediction and Server Reconciliation: https://gabrielgambetta.com/client-side-prediction-server-reconciliation.html
 - SnapNet, Netcode Architectures Part 3: Snapshot Interpolation: https://snapnet.dev/blog/netcode-architectures-part-3-snapshot-interpolation/
 - geckos.io Snapshot Interpolation reference implementation: https://github.com/geckosio/snapshot-interpolation
+
+
+### Platform syncer integration note
+
+GTA Connected already exposes `element.syncer` and server-side `element.setSyncer`. Its documentation warns that a vehicle syncer should not be assigned to someone other than the driver because this can make driving very laggy. The resource must first determine how the platform's native syncer relates to the custom protocol. Application ownership epochs must not compete with or override native syncer authority without a tested reason. See [gtac-api-compatibility-research.md](gtac-api-compatibility-research.md).
