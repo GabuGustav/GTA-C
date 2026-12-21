@@ -118,7 +118,9 @@ Ownership grants include an incrementing epoch. All updates from earlier epochs 
 - `OCCUPANCY_RELEASED`
 - `OCCUPANCY_RESYNC`
 
-Each transition carries a transition ID, player ID, vehicle ID/generation, requested seat, and expected prior state. Server validation is authoritative. Delayed transitions cannot overwrite a newer accepted transition.
+The current documented API makes `ped.vehicle` (shared, GTA IV compatibility shown) the primary candidate for observing current occupancy. `ped.isEnteringVehicle` is also shared with GTA IV compatibility shown. Compatibility for `ped.seat`, `ped.isExitingVehicle`, and vehicle transition events is not sufficiently established.
+
+Each protocol transition carries a transition ID, player ID, vehicle ID/generation, requested seat when verified, and expected prior state. The server should reconcile requests against its observed `ped.vehicle` state where that property works in TBOGT. Never infer a confirmed seat from an early enter event. If server occupancy observation is unavailable, client-reported state must be labeled as a weaker trust fallback. Delayed transitions cannot overwrite a newer accepted transition.
 
 ### 4.6 Lifecycle
 
