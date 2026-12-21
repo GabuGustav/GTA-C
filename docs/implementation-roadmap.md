@@ -114,7 +114,9 @@ No simulated test may be reported as proof of real multiplayer correctness.
 ### Phase 5 — Vehicle and occupancy synchronization
 
 **Tasks**
-- Implement explicit ownership requests, grants, revocation, epochs, and timeout handling.
+- Audit GTA Connected's built-in `vehicle.syncer` / `vehicle.setSyncer` behavior before implementing custom ownership; preserve driver-as-syncer unless testing proves another model safe.
+- Separate native element syncer authority from application-level message ownership epochs.
+- Implement explicit custom ownership requests, grants, revocation, epochs, and timeout handling only where the native syncer model does not already provide the required behavior.
 - Verify TBOGT occupancy polling using shared `ped.vehicle` and `ped.isEnteringVehicle` properties.
 - Probe `ped.seat`, `ped.isExitingVehicle`, and client/server entry/exit callbacks independently; do not assume GTA IV compatibility where the docs do not specify it.
 - Implement driver/passenger transition state machine using verified observations, with client events as hints rather than the sole source of truth.
