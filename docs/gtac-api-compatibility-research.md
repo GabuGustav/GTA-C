@@ -93,6 +93,41 @@ Sources:
 - https://wiki.gtaconnected.com/ped.seat
 - https://wiki.gtaconnected.com/Client/Events
 
+## 5. Occupant enumeration and built-in entity syncer
+
+The server function inventory and API pages expose a built-in entity synchronization authority model.
+
+### Occupancy enumeration
+
+`vehicle.getOccupants()` is documented as a shared method available on server and client. Its page explicitly displays GTA IV compatibility and returns an indexed array of ped handles in the vehicle. This is a stronger candidate for authoritative occupancy enumeration than relying only on client event reports.
+
+`vehicle.getOccupant(seatId)` is documented as client-only, so it must not be used as a server-side dependency.
+
+Sources:
+- https://wiki.gtaconnected.com/vehicle.getOccupants
+- https://wiki.gtaconnected.com/vehicle.getOccupant
+
+### Built-in syncer authority
+
+The shared `element.syncer` property returns the client responsible for synchronizing an element. The documentation says only the server can set it; clients can only read it. The server-side `element.setSyncer(clientId, forced)` method explicitly assigns the syncer.
+
+The `setSyncer` documentation contains a significant vehicle-specific warning: assigning a vehicle's syncer to someone other than its driver is not recommended because the vehicle may become very laggy, as driver updates are relayed through the syncer first.
+
+This suggests the platform already has a native entity syncer mechanism that may overlap with the proposed custom vehicle ownership manager. Before designing a separate election/authority system:
+- Probe `vehicle.syncer`, `vehicle.isSyncer`, and server-side `vehicle.setSyncer` in TBOGT.
+- Determine whether built-in syncer state is already responsible for the vehicle movement stream being observed.
+- Keep the driver as syncer when that is the platform's required model.
+- Distinguish platform syncer (who transmits native element synchronization) from application-level authority (who may submit custom protocol messages).
+- Do not call `setSyncer` from the custom resource until its interaction with NativeMP/custom sync and existing resources is understood.
+- Do not force a syncer reassignment merely to make a custom ownership model look authoritative.
+
+The application may still need ownership epochs for its own custom messages, but those epochs must not silently fight GTA Connected's native syncer assignment.
+
+Sources:
+- https://wiki.gtaconnected.com/element.syncer
+- https://wiki.gtaconnected.com/element.isSyncer
+- https://wiki.gtaconnected.com/element.setSyncer
+
 ## 5. Server-side game-state limitations
 
 A community GTA Connected synchronization project states that most scripting functions and properties familiar to scripters do not exist server-side, and that network handlers are used to provide client/server synchronization callbacks.
