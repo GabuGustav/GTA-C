@@ -253,3 +253,18 @@ The compatibility probe should identify the runtime as client 1.10.2 (or log the
 - custom event round trips using both event functions.
 
 Do not treat matching network version 29 as a substitute for these runtime checks.
+
+
+### Correction: `ped.vehicle` compatibility evidence
+
+The current `ped.vehicle` page identifies the property as shared between server and client and describes its return value, but its page header does not display a GTA IV compatibility icon and its Compatibility section says there is no compatibility information. Earlier wording that called this explicitly GTA IV-compatible was incorrect and is superseded.
+
+By contrast, the current `ped.isEnteringVehicle` page header does display the GTA IV icon, although its Compatibility section also says no additional compatibility information is available. Preserve that distinction:
+- `ped.vehicle`: shared API; GTA IV/TBOGT compatibility unknown pending runtime probe.
+- `ped.isEnteringVehicle`: shared API; GTA IV support is indicated by the page's game icon, but TBOGT behavior still needs runtime verification.
+- `vehicle.getOccupants()`: shared API; no GTA IV compatibility icon / no compatibility declaration; runtime status unknown.
+
+Sources:
+- https://wiki.gtaconnected.com/ped.vehicle
+- https://wiki.gtaconnected.com/ped.isEnteringVehicle
+- https://wiki.gtaconnected.com/vehicle.getOccupants
