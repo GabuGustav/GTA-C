@@ -33,17 +33,30 @@ function probeRead(label, getter) {
     }
 }
 
+function probeVector(label, vector) {
+    if (!vector) {
+        probeLog(label + " = " + describeValue(vector));
+        return;
+    }
+    probeRead(label + ".x", () => vector.x);
+    probeRead(label + ".y", () => vector.y);
+    probeRead(label + ".z", () => vector.z);
+}
+
 function probeVehicle(vehicle, index) {
     if (!vehicle) return;
     const label = "vehicle[" + index + "]";
-    probeLog(label + " id=" + probeRead(label + ".id", () => vehicle.id));
-    probeRead(label + ".position", () => vehicle.position);
-    probeRead(label + ".velocity", () => vehicle.velocity);
-    probeRead(label + ".turnVelocity", () => vehicle.turnVelocity);
+    probeRead(label + ".id", () => vehicle.id);
+    probeRead(label + ".type", () => vehicle.type);
+    probeRead(label + ".isType(ELEMENT_VEHICLE)", () => typeof vehicle.isType === "function" ? vehicle.isType(ELEMENT_VEHICLE) : "METHOD_UNAVAILABLE");
+    probeVector(label + ".position", probeRead(label + ".position", () => vehicle.position));
+    probeVector(label + ".velocity", probeRead(label + ".velocity", () => vehicle.velocity));
+    probeVector(label + ".turnVelocity", probeRead(label + ".turnVelocity", () => vehicle.turnVelocity));
     probeRead(label + ".health", () => vehicle.health);
     probeRead(label + ".engine", () => vehicle.engine);
     probeRead(label + ".syncer", () => vehicle.syncer);
     probeRead(label + ".isSyncer", () => vehicle.isSyncer);
+    probeRead(label + ".model", () => vehicle.model);
 
     probeRead(label + ".getOccupants()", () => {
         if (typeof vehicle.getOccupants !== "function") {
@@ -65,8 +78,8 @@ function runClientProbe() {
     if (player) {
         probeRead("localPlayer.id", () => player.id);
         probeRead("localPlayer.name", () => player.name);
-        probeRead("localPlayer.position", () => player.position);
-        probeRead("localPlayer.velocity", () => player.velocity);
+        probeVector("localPlayer.position", probeRead("localPlayer.position", () => player.position));
+        probeVector("localPlayer.velocity", probeRead("localPlayer.velocity", () => player.velocity));
         probeRead("localPlayer.health", () => player.health);
         probeRead("localPlayer.armour", () => player.armour);
         probeRead("localPlayer.weapon", () => player.weapon);
