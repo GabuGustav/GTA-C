@@ -46,32 +46,39 @@ Sources:
 
 The documented network-event argument types are bool, integer, float, string, arrays, Vec2, Vec3, and server-created elements. The protocol must not assume arbitrary JavaScript objects can be serialized. A compact positional/array representation may be necessary.
 
-## 4. Vehicle entry and exit events
+## 4. Vehicle entry and exit events and occupancy properties
 
-The documentation exposes several event names and stages, but **the legacy enter/exit events are not documented as GTA IV-compatible**.
+The documentation exposes multiple event stages, but event availability and property availability must be considered separately.
 
-| Side | Event | Documented meaning | TBOGT status from docs |
+| API | Side | GTA IV compatibility shown? | Design use |
 |---|---|---|---|
-| Client | `OnPedEnteringVehicle` | Ped starts entering | Unknown; no compatibility declaration |
-| Client | `OnPedEnteredVehicle` | Ped finished entering | Unknown; no compatibility declaration |
-| Client | `OnPedExitingVehicle` | Ped starts exiting | Unknown; no compatibility declaration |
-| Client | `OnPedExitedVehicle` | Ped finished exiting | Unknown; no compatibility declaration |
-| Server/client legacy | `OnPedEnterVehicle` | Early entry stage; can fire even if entry is later blocked | Documentation compatibility icons list GTA III, VC, SA, but not IV |
-| Server/client legacy | `OnPedExitVehicle` | Exit transition; timing depends on whether exit is blocked | Documentation compatibility icons list GTA III, VC, SA, but not IV |
+| `OnPedEnteringVehicle` | Client | Unspecified | Optional transition hint; runtime probe |
+| `OnPedEnteredVehicle` | Client | Unspecified | Optional completion hint; runtime probe |
+| `OnPedExitingVehicle` | Client | Unspecified | Optional transition hint; runtime probe |
+| `OnPedExitedVehicle` | Client | Unspecified | Optional completion hint; runtime probe |
+| `onPedEnterVehicle` | Server and client | Unspecified | Early transition hint; not proof of successful seating |
+| `onPedExitVehicle` | Server and client | Legacy compatibility display lists GTA III, VC, SA, but not IV | Do not depend on it for TBOGT without a successful runtime probe |
+| `ped.vehicle` | Server and client | GTA IV icon explicitly shown | Primary documented occupancy source; returns current vehicle handle |
+| `ped.isEnteringVehicle` | Server and client | GTA IV icon explicitly shown | Transition-state observation |
+| `ped.isExitingVehicle` | Server and client | Unspecified | Optional transition-state observation; runtime probe |
+| `ped.seat` | Server and client | Unspecified | Seat identity only after runtime verification |
 
-The legacy `OnPedEnterVehicle` and `OnPedExitVehicle` pages explicitly show compatibility icons for GTA III, Vice City, and San Andreas, with no GTA IV icon. That is consistent with the runtime errors previously observed when CustomSync attempted to bind these event names in GTA IV. They must be treated as **unsupported for TBOGT unless a target-build probe proves otherwise**.
+The legacy `onPedEnterVehicle` event is documented as firing at the earliest stage of vehicle entry, and it can fire even if the entry is subsequently blocked. Its page does not show a GTA IV compatibility icon, but it also does not explicitly state that GTA IV is unsupported. The correct classification is **compatibility unspecified**, not unsupported.
 
-The newer client-only event pages describe entering/entered/exiting/exited stages, but provide no compatibility declaration. Their existence in the documentation is not proof that they fire in GTA IV/TBOGT. They remain unknown and require runtime testing.
+The legacy `onPedExitVehicle` page displays GTA III, Vice City, and San Andreas compatibility icons, with no GTA IV icon. Treat it as unverified for GTA IV/TBOGT.
 
-The legacy server entry event includes a seat argument and can fire even if the entry occurrence is later blocked. It therefore cannot be treated as proof that the player became seated. The newer client event callbacks do not include a seat argument.
+The newer client-only events describe entering/entered/exiting/exited stages but provide no compatibility declaration. Their presence in the event index is not proof that they fire in GTA IV/TBOGT.
+
+Crucially, `ped.vehicle` is a shared, read-only property and its documentation explicitly displays GTA IV compatibility. It returns the vehicle a ped is currently in/on. `ped.isEnteringVehicle` is also a shared property with GTA IV compatibility displayed. These are better candidates for establishing current occupancy than event callbacks alone.
 
 Design consequence:
-- Do not depend on legacy `OnPedEnterVehicle` / `OnPedExitVehicle` in the TBOGT implementation.
-- Probe each newer client event in the exact target client build.
-- Independently test whether player/vehicle occupancy properties can be polled on the client and server.
-- If no reliable event exists, use bounded state polling and explicit transition reconciliation rather than an assumed callback.
+- Use `ped.vehicle` as the primary candidate for confirmed current occupancy, subject to runtime validation in the target TBOGT build.
+- Probe `ped.seat` independently; do not assume its compatibility from `ped.vehicle`.
+- Use `ped.isEnteringVehicle` and any verified event callbacks as transition hints, not as final seat confirmation.
+- Poll and reconcile occupancy on the server where these shared properties are readable.
+- If `ped.vehicle` is unavailable or unreliable in the exact server build, fall back to client-reported observations with explicit weaker trust and periodic reconciliation.
 - Do not grant vehicle ownership merely because an enter-start event fired.
-- Never treat a client event alone as an authoritative seat assignment.
+- Reconcile delayed or conflicting reports with transition IDs, current observed occupancy, and timeouts.
 
 Sources:
 - https://wiki.gtaconnected.com/OnPedEnteringVehicle
@@ -80,6 +87,10 @@ Sources:
 - https://wiki.gtaconnected.com/OnPedExitedVehicle
 - https://wiki.gtaconnected.com/OnPedEnterVehicle
 - https://wiki.gtaconnected.com/OnPedExitVehicle
+- https://wiki.gtaconnected.com/ped.vehicle
+- https://wiki.gtaconnected.com/ped.isEnteringVehicle
+- https://wiki.gtaconnected.com/ped.isExitingVehicle
+- https://wiki.gtaconnected.com/ped.seat
 - https://wiki.gtaconnected.com/Client/Events
 
 ## 5. Server-side game-state limitations
