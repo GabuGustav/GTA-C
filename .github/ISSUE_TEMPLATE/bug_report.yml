@@ -44,7 +44,26 @@ body:
       label: Example Script / Folder Name
       description: Only active resources are listed here. Retired resources are not eligible for bug reports.
       options:
-        - placeholder-resource
+        - b-discord
+        - CustomUI
+        - db_showcase
+        - freeroam
+        - hwid-banning
+        - jobs_rp
+        - lcpd-fr_GTA_Connected
+        - LIberty Network
+        - Liberty Network New UI System
+        - mexui
+        - my_custom_car
+        - My-gta-framework
+        - server_status
+        - test
+        - TrafficFlow
+        - trainer_cvar_manager
+        - v-admin
+        - v-license-plate-main
+        - v-randomtips
+        - v-scoreboard
     validations:
       required: true
 
