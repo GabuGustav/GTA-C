@@ -45,6 +45,7 @@ body:
       description: Only active resources are listed here. Retired resources are not eligible for bug reports.
       options:
         - b-discord
+        - CustomSyncCompatProbe
         - CustomUI
         - db_showcase
         - freeroam
