@@ -1,108 +1,66 @@
-name: Sync Active Resources to Issue Form
+name: Bug Report / Script Issue
+description: Report an issue with an active example script (README & meta.xml check required)
+title: "[Bug]: "
+labels: ["triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Stop and read the README first.**
+        - Only **active** resources listed in the dropdown below are supported.
+        - Directories marked `RETIRED — REFERENCE ONLY` are archived and unsupported.
+        - Issues caused by missing `meta.xml` entries or wrong script types (`client` vs `server`) will be closed immediately.
 
-on:
-  push:
-    branches:
-      - main
-      - master
-    paths:
-      - '**/README.md'
-      - '**/readme.md'
-      - '**/meta.xml'
-      - '.github/ISSUE_TEMPLATE/bug_report.yml'
-  workflow_dispatch:
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Pre-Flight Checklist
+      description: You must confirm all items below before submitting.
+      options:
+        - label: I have read the repository README and setup instructions completely.
+          required: true
+        - label: I confirmed this resource is NOT marked as `RETIRED — REFERENCE ONLY`.
+          required: true
+        - label: I have verified my `meta.xml` matches the example structure (correct `type="client"` or `type="server"`).
+          required: true
+        - label: I tested the unmodified example script first before making my own edits.
+          required: true
 
-permissions:
-  contents: write
+  - type: dropdown
+    id: game
+    attributes:
+      label: Target Game
+      options:
+        - GTA IV
+        - GTA Vice City
+        - GTA San Andreas
+        - GTA III
+    validations:
+      required: true
 
-jobs:
-  update-dropdown:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+  - type: dropdown
+    id: script_name
+    attributes:
+      label: Example Script / Folder Name
+      description: Only active resources are listed here. Retired resources are not eligible for bug reports.
+      options:
+        - placeholder-resource
+    validations:
+      required: true
 
-      - name: Scan active resource folders and update bug_report.yml
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const path = require('path');
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly. Do not paste "it doesn't work" without details.
+    validations:
+      required: true
 
-            const templatePath = '.github/ISSUE_TEMPLATE/bug_report.yml';
-            if (!fs.existsSync(templatePath)) {
-              core.setFailed(`Template not found at ${templatePath}`);
-              return;
-            }
-
-            // Recursively find all resource directories (folders containing meta.xml)
-            // excluding hidden folders and any folder with a RETIRED README
-            function getActiveResources(dir, baseDir = '') {
-              let active = [];
-              const entries = fs.readdirSync(dir, { withFileTypes: true });
-
-              const hasMeta = entries.some(e => e.isFile() && e.name.toLowerCase() === 'meta.xml');
-              const readmeEntry = entries.find(e => e.isFile() && e.name.toLowerCase() === 'readme.md');
-
-              let isRetired = false;
-              if (readmeEntry) {
-                const readmeContent = fs.readFileSync(path.join(dir, readmeEntry.name), 'utf8');
-                if (/RETIRED\s*[—-]\s*REFERENCE ONLY|Status:\s*Foreclosed\s*\/\s*retired/i.test(readmeContent)) {
-                  isRetired = true;
-                }
-              }
-
-              // If this folder has a meta.xml and is NOT retired, add it to the active list
-              if (baseDir && hasMeta && !isRetired) {
-                active.push(baseDir);
-              }
-
-              // Keep scanning subdirectories unless this entire directory tree is retired
-              if (!isRetired) {
-                for (const entry of entries) {
-                  if (entry.isDirectory() && !entry.name.startsWith('.')) {
-                    const relPath = baseDir ? `${baseDir}/${entry.name}` : entry.name;
-                    active = active.concat(getActiveResources(path.join(dir, entry.name), relPath));
-                  }
-                }
-              }
-
-              return active;
-            }
-
-            const activeFolders = getActiveResources('.').sort((a, b) => a.localeCompare(b));
-
-            if (activeFolders.length === 0) {
-              core.warning('No active resource folders with meta.xml found. Skipping update.');
-              return;
-            }
-
-            // Format options list for YAML
-            const optionsBlock = activeFolders.map(folder => `        - ${folder}`).join('\n');
-
-            // Replace the options block inside id: script_name
-            let yml = fs.readFileSync(templatePath, 'utf8');
-            const regex = /(id:\s*script_name[\s\S]*?options:\n)([\s\S]*?)(\n\s*validations:)/;
-
-            if (!regex.test(yml)) {
-              core.setFailed('Could not locate script_name options block in bug_report.yml');
-              return;
-            }
-
-            const updatedYml = yml.replace(regex, `$1${optionsBlock}$3`);
-
-            if (updatedYml !== yml) {
-              fs.writeFileSync(templatePath, updatedYml, 'utf8');
-              core.info(`Updated dropdown with ${activeFolders.length} active resources.`);
-            } else {
-              core.info('Dropdown is already up to date.');
-            }
-
-      - name: Commit updated issue form if changed
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add .github/ISSUE_TEMPLATE/bug_report.yml
-          git diff --staged --quiet || git commit -m "chore: sync active resource folders to issue template [skip ci]"
-          git push
-
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console / Server Logs & meta.xml
+      description: Paste any console errors and your exact `meta.xml` configuration.
+      render: xml
+    validations:
+      required: true
