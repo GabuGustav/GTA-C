@@ -3,8 +3,9 @@ name: Sync Active Resources to Issue Form
 on:
   push:
     branches:
-      - main
-      - master
+      - resources
+      - modules
+
     paths:
       - '*/README.md'
       - '*/readme.md'
