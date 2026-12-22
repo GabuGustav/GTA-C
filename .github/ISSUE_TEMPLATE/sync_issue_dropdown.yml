@@ -1,0 +1,88 @@
+name: Sync Active Resources to Issue Form
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - '*/README.md'
+      - '*/readme.md'
+      - '*/meta.xml'
+      - '.github/ISSUE_TEMPLATE/bug_report.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-dropdown:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Scan top-level active resources and update bug_report.yml
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+
+            const templatePath = '.github/ISSUE_TEMPLATE/bug_report.yml';
+            if (!fs.existsSync(templatePath)) {
+              core.setFailed(`Template not found at ${templatePath}`);
+              return;
+            }
+
+            // Scan top-level directories only
+            const activeFolders = fs.readdirSync('.', { withFileTypes: true })
+              .filter(entry => entry.isDirectory() && !entry.name.startsWith('.'))
+              .map(entry => entry.name)
+              .filter(folder => {
+                const entries = fs.readdirSync(folder, { withFileTypes: true });
+                const hasMeta = entries.some(e => e.isFile() && e.name.toLowerCase() === 'meta.xml');
+                if (!hasMeta) return false;
+
+                const readmeEntry = entries.find(e => e.isFile() && e.name.toLowerCase() === 'readme.md');
+                if (readmeEntry) {
+                  const content = fs.readFileSync(path.join(folder, readmeEntry.name), 'utf8');
+                  if (/RETIRED\s*[—-]\s*REFERENCE ONLY|Status:\s*Foreclosed\s*\/\s*retired/i.test(content)) {
+                    return false;
+                  }
+                }
+                return true;
+              })
+              .sort((a, b) => a.localeCompare(b));
+
+            if (activeFolders.length === 0) {
+              core.warning('No active top-level resource folders with meta.xml found.');
+              return;
+            }
+
+            const optionsBlock = activeFolders.map(folder => `        - ${folder}`).join('\n');
+
+            const yml = fs.readFileSync(templatePath, 'utf8');
+            const regex = /(id:\s*script_name[\s\S]*?options:\n)([\s\S]*?)(\n\s*validations:)/;
+
+            if (!regex.test(yml)) {
+              core.setFailed('Could not locate script_name options block in bug_report.yml');
+              return;
+            }
+
+            const updatedYml = yml.replace(regex, `$1${optionsBlock}$3`);
+
+            if (updatedYml !== yml) {
+              fs.writeFileSync(templatePath, updatedYml, 'utf8');
+              core.info(`Updated dropdown with ${activeFolders.length} active resources.`);
+            } else {
+              core.info('Dropdown is already up to date.');
+            }
+
+      - name: Commit updated issue form if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add .github/ISSUE_TEMPLATE/bug_report.yml
+          git diff --staged --quiet || git commit -m "chore: sync active resource folders to issue template [skip ci]"
+          git push
