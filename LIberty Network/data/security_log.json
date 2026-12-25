@@ -466,5 +466,14 @@
 		"detail": "existing_device",
 		"clientName": "GGPlays",
 		"ip": "127.0.0.1"
+	},
+	{
+		"ts": 1798178800,
+		"action": "login",
+		"outcome": "ok",
+		"accountId": "ggplays",
+		"detail": "existing_device",
+		"clientName": "GGPlays",
+		"ip": "127.0.0.1"
 	}
 ]

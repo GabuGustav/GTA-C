@@ -1,0 +1,32 @@
+name: Auto-Close Stale Triage Issues
+
+on:
+  schedule:
+    # Runs once every day at 09:00 UTC
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check and close inactive triage issues
+        uses: actions/stale@v9
+        with:
+          only-labels: 'triage'
+          exempt-issue-labels: 'confirmed,in-progress,pinned'
+          days-before-issue-stale: 7
+          days-before-issue-close: 3
+          stale-issue-label: 'stale'
+          remove-stale-when-updated: true
+          close-issue-reason: 'not_planned'
+          stale-issue-message: |
+            This issue has been marked as **stale** because it has had no activity for 7 days while awaiting triage or reproduction details.
+
+            - If this is still an issue with an unmodified example script and valid `meta.xml`, reply with the requested details within **3 days**.
+            - Otherwise, it will be closed automatically.
+          close-issue-message: |
+            Closing automatically due to inactivity. Please check the repository `README.md` and setup instructions before opening a new report.

@@ -1,0 +1,6 @@
+cars
+lapd1, lapd1, car, POLICE, POLICE, VEH@STD, VEH@STD_RI1, 100, 999, 0.2345, 0.2345, 0.2, 2, 1.0, 1, ext_strong+livery, 1.0
+lapd2, lapd2, car, POLICE, POLICE, VEH@STD, VEH@STD_RI1, 100, 999, 0.2345, 0.2345, 0.2, 2, 1.0, 1, ext_strong+livery, 1.0
+lapd3, lapd3, car, POLICE, POLICE, VEH@STD, VEH@STD_RI1, 100, 999, 0.2345, 0.2345, 0.2, 2, 1.0, 1, ext_strong+livery, 1.0
+lapd4, lapd4, car, POLICE, POLICE, VEH@STD, VEH@STD_RI1, 100, 999, 0.2345, 0.2345, 0.2, 2, 1.0, 1, ext_strong+livery, 1.0
+end

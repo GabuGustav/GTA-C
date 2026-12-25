@@ -1,0 +1,44 @@
+<meta>
+    <info author="Custom" description="Synced ELS for GTA IV" version="1.0" />
+
+    <!-- Shared -->
+    <script src="shared/police_cars.js" type="server" language="javascript" />
+    <script src="shared/police_cars.js" type="client" language="javascript" />
+    <file src="shared/Roboto_SemiCondensed-Regular.ttf" type="client" />
+
+    <!-- RmlUi F3 Spawner -->
+    <file src="ui/spawner.rml" type="client" />
+    <file src="ui/spawner.rcss" type="client" />
+
+    <!-- Server -->
+    <script src="server/server.js" type="server" language="javascript" />
+
+    <!-- Client -->
+    <script src="client/livemod.js" type="client" language="javascript" />
+    <script src="client/spawner.js" type="client" language="javascript" />
+    <script src="client/patterns.js" type="client" language="javascript" />
+    <script src="client/addon_sync.js" type="client" language="javascript" />
+    <script src="client/lights.js" type="client" language="javascript" />
+    <script src="client/controls.js" type="client" language="javascript" />
+
+    <!-- LiveMod Loose Vehicle Pack -->
+    <file src="mods/lapd_pack/content.dat" type="client" />
+    <file src="mods/lapd_pack/vehicles.ide" type="client" />
+    <file src="mods/lapd_pack/handling.dat" type="client" />
+    <file src="mods/lapd_pack/carcols.dat" type="client" />
+    <file src="mods/lapd_pack/vehicles/lapd1.wft" type="client" />
+    <file src="mods/lapd_pack/vehicles/lapd1.wtd" type="client" />
+    <file src="mods/lapd_pack/vehicles/lapd2.wft" type="client" />
+    <file src="mods/lapd_pack/vehicles/lapd2.wtd" type="client" />
+    <file src="mods/lapd_pack/vehicles/lapd3.wft" type="client" />
+    <file src="mods/lapd_pack/vehicles/lapd3.wtd" type="client" />
+    <file src="mods/lapd_pack/vehicles/lapd4.wft" type="client" />
+    <file src="mods/lapd_pack/vehicles/lapd4.wtd" type="client" />
+    <file src="mods/lapd_pack/lapd_pack.img" type="client" />
+
+    <!-- Base Police Slot Replacements (Streamed automatically via loadAssets) -->
+    <file src="mods/lapd_pack/vehicles/police.wft" type="client" />
+    <file src="mods/lapd_pack/vehicles/police.wtd" type="client" />
+    <file src="mods/lapd_pack/vehicles/police2.wft" type="client" />
+    <file src="mods/lapd_pack/vehicles/police2.wtd" type="client" />
+</meta>

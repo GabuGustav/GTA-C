@@ -1,0 +1,13 @@
+<rml>
+    <head>
+        <title>Police Garage</title>
+        <link type="text/rcss" href="spawner.rcss" />
+    </head>
+    <body>
+        <div id="spawner-container">
+            <h1>Police Vehicle Garage</h1>
+            <div id="vehicle-list"></div>
+            <div class="hint">Up/Down: Navigate | Enter: Spawn | F3: Close</div>
+        </div>
+    </body>
+</rml>
