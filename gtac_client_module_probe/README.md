@@ -45,7 +45,7 @@ If CMake reports that the build is 64-bit, delete the build directory and config
 1. Close GTA Connected and GTA IV.
 2. Copy `client_module_probe.dll` into the **client's module-loading directory** used by your GTA Connected installation. Do not put it in a server resource folder; client module DLLs are installed separately.
 3. Start GTA Connected and join a server.
-4. Check for `client_module_probe.log` beside the DLL.
+4. Check for `client_module_probe.log` beside the DLL. If that directory is not writable, check your Windows temporary directory (open `%TEMP%` in File Explorer).
 
 Expected log progression:
 
