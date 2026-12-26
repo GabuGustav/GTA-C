@@ -1,3 +1,3 @@
-CARCOLS mods:/carcols.dat
-IDE mods:/vehicles.ide
-HANDLING mods:/handling.dat
+CARCOLS mods:/lapd_pack/carcols.dat
+IDE mods:/lapd_pack/vehicles.ide
+HANDLING mods:/lapd_pack/handling.dat
