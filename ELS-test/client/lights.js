@@ -112,3 +112,57 @@ addEventHandler("OnProcess", function(event, deltaTime) {
         renderLightsForTarget(veh, getVehicleELSStage(veh), isSlicktopVehicle(veh));
     }
 });
+
+
+// Read-only diagnostic snapshot for addon vehicle extras and native police classification.
+// Run /elsdiag once at each ELS stage (0, 1, 2, 3).
+addCommandHandler("elsdiag", function(command, params) {
+    if (typeof addonVehicles === "undefined") {
+        console.log("[ELSDiag] addonVehicles is not available.");
+        return;
+    }
+
+    let found = false;
+    for (let ownerIdx in addonVehicles) {
+        let entry = addonVehicles[ownerIdx];
+        if (!entry || !entry.handle || !isVehicleStreamed(entry.handle)) continue;
+        found = true;
+
+        let emergency = "unavailable";
+        let siren = "unavailable";
+        try {
+            emergency = natives.isEmergencyServicesVehicle(entry.handle);
+        } catch (e) {
+            emergency = "error: " + e;
+        }
+        try {
+            siren = natives.isCarSirenOn(entry.handle);
+        } catch (e) {
+            siren = "error: " + e;
+        }
+
+        console.log(
+            "[ELSDiag] model=" + entry.model +
+            " owner=" + ownerIdx +
+            " stage=" + entry.stage +
+            " emergencyVehicle=" + emergency +
+            " sirenOn=" + siren
+        );
+
+        let extraStates = [];
+        for (let extra = 1; extra <= 9; extra++) {
+            let state = "error";
+            try {
+                state = natives.isVehicleExtraTurnedOn(entry.handle, extra);
+            } catch (e) {
+                state = "error: " + e;
+            }
+            extraStates.push(extra + "=" + state);
+        }
+        console.log("[ELSDiag] extras " + entry.model + ": " + extraStates.join(", "));
+    }
+
+    if (!found) {
+        console.log("[ELSDiag] No streamed addon vehicles found. Spawn an addon vehicle first.");
+    }
+});
