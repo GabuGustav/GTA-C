@@ -48,6 +48,7 @@ body:
         - CustomSyncCompatProbe
         - CustomUI
         - db_showcase
+        - ELS-test
         - freeroam
         - hwid-banning
         - jobs_rp
