@@ -7,6 +7,7 @@ const MODEL_NAME = "lapd1";
 let liveModLoaded = false;
 let spawnInProgress = false;
 let lastSpawnedVehicle = null;
+let lastControlVehicle = null;
 
 function getModelHash(name) {
     const key = name.toLowerCase();
@@ -40,23 +41,26 @@ function loadTestMod() {
     }
 }
 
-function spawnTestVehicle() {
-    if (!liveModLoaded) {
-        console.log("[LiveMod-Minimal] Spawn blocked: content.dat did not report a successful load.");
+function spawnVehicleByName(modelName, isControl) {
+    if (isControl !== true && !liveModLoaded) {
+        console.log("[LiveMod-Minimal] Addon spawn blocked: content.dat did not report a successful load.");
         return;
     }
 
-    if (spawnInProgress) return;
+    if (spawnInProgress) {
+        console.log("[LiveMod-Minimal] Spawn blocked: another model is still loading.");
+        return;
+    }
     if (!localPlayer) {
         console.log("[LiveMod-Minimal] Spawn blocked: localPlayer is unavailable.");
         return;
     }
 
-    const modelHash = getModelHash(MODEL_NAME);
+    const modelHash = getModelHash(modelName);
     spawnInProgress = true;
 
     try {
-        console.log("[LiveMod-Minimal] Requesting model '" + MODEL_NAME + "' hash=" + modelHash);
+        console.log("[LiveMod-Minimal] Requesting model '" + modelName + "' hash=" + modelHash);
         natives.requestModel(modelHash);
 
         let attempts = 0;
@@ -79,20 +83,25 @@ function spawnTestVehicle() {
             spawnInProgress = false;
 
             if (!loaded) {
-                console.log("[LiveMod-Minimal] Model did not enter RAM after 5 seconds.");
+                console.log("[LiveMod-Minimal] Model '" + modelName + "' did not enter RAM after 5 seconds.");
                 return;
             }
 
             const playerPos = localPlayer.position;
-            const spawnPos = new Vec3(playerPos.x + 4.0, playerPos.y, playerPos.z);
+            const spawnPos = new Vec3(playerPos.x + (isControl ? 8.0 : 4.0), playerPos.y, playerPos.z);
 
             try {
                 const vehicle = gta.createVehicle(modelHash | 0, spawnPos);
-                console.log("[LiveMod-Minimal] gta.createVehicle result: " + (vehicle ? "created" : "null"));
+                console.log("[LiveMod-Minimal] gta.createVehicle('" + modelName + "') result: " + (vehicle ? "created" : "null"));
                 if (vehicle) {
                     vehicle.heading = localPlayer.heading;
-                    lastSpawnedVehicle = vehicle;
-                    console.log("[LiveMod-Minimal] Stored spawned vehicle for /lapd1siren test.");
+                    if (isControl) {
+                        lastControlVehicle = vehicle;
+                        console.log("[LiveMod-Minimal] Stored stock police control vehicle.");
+                    } else {
+                        lastSpawnedVehicle = vehicle;
+                        console.log("[LiveMod-Minimal] Stored LAPD1 for siren test.");
+                    }
                 }
             } catch (error) {
                 console.log("[LiveMod-Minimal] gta.createVehicle threw: " + error);
@@ -104,27 +113,36 @@ function spawnTestVehicle() {
     }
 }
 
-function toggleTestVehicleSiren() {
-    if (!lastSpawnedVehicle) {
-        console.log("[LiveMod-Minimal] Siren test: spawn LAPD1 first with /lapd1test.");
+function toggleVehicleSiren(vehicle, label) {
+    if (!vehicle) {
+        console.log("[LiveMod-Minimal] " + label + ": spawn the vehicle first.");
         return;
     }
 
     try {
-        const previousState = lastSpawnedVehicle.siren;
-        lastSpawnedVehicle.siren = !previousState;
-        console.log("[LiveMod-Minimal] vehicle.siren: " + previousState + " -> " + lastSpawnedVehicle.siren);
+        const previousState = vehicle.siren;
+        vehicle.siren = !previousState;
+        const resultingState = vehicle.siren;
+        console.log("[LiveMod-Minimal] " + label + " vehicle.siren: " + previousState + " -> " + resultingState);
     } catch (error) {
-        console.log("[LiveMod-Minimal] vehicle.siren read/write threw: " + error);
+        console.log("[LiveMod-Minimal] " + label + " vehicle.siren read/write threw: " + error);
     }
 }
 
 addCommandHandler("lapd1test", function() {
-    spawnTestVehicle();
+    spawnVehicleByName(MODEL_NAME, false);
 });
 
 addCommandHandler("lapd1siren", function() {
-    toggleTestVehicleSiren();
+    toggleVehicleSiren(lastSpawnedVehicle, "LAPD1");
+});
+
+addCommandHandler("policecontrol", function() {
+    spawnVehicleByName("police", true);
+});
+
+addCommandHandler("policesiren", function() {
+    toggleVehicleSiren(lastControlVehicle, "Stock police");
 });
 
 addEventHandler("OnResourceReady", function(event, resource) {
