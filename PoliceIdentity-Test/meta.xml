@@ -1,0 +1,10 @@
+<meta>
+    <info author="GabuGustav" type="gamemode" version="1.0" description="Tests whether custom vehicle assets retain emergency classification when loaded under the existing police model identity" />
+    <script src="client.js" type="client" language="javascript" />
+    <file src="mod/content.dat" type="client" />
+    <file src="mod/vehicles.ide" type="client" />
+    <file src="mod/handling.dat" type="client" />
+    <file src="mod/carcols.dat" type="client" />
+    <file src="mod/vehicles/police.wft" type="client" />
+    <file src="mod/vehicles/police.wtd" type="client" />
+</meta>
