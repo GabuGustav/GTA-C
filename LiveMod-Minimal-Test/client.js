@@ -41,6 +41,24 @@ function loadTestMod() {
     }
 }
 
+function logEmergencyClassification(vehicle, label) {
+    if (!vehicle) return;
+
+    try {
+        console.log("[LiveMod-Minimal] " + label + " isEmergencyServicesVehicle: " +
+            natives.isEmergencyServicesVehicle(vehicle));
+    } catch (error) {
+        console.log("[LiveMod-Minimal] " + label + " emergency classification check threw: " + error);
+    }
+
+    try {
+        console.log("[LiveMod-Minimal] " + label + " isCarSirenOn: " +
+            natives.isCarSirenOn(vehicle));
+    } catch (error) {
+        console.log("[LiveMod-Minimal] " + label + " isCarSirenOn check threw: " + error);
+    }
+}
+
 function spawnVehicleByName(modelName, isControl) {
     if (isControl !== true && !liveModLoaded) {
         console.log("[LiveMod-Minimal] Addon spawn blocked: content.dat did not report a successful load.");
@@ -98,9 +116,11 @@ function spawnVehicleByName(modelName, isControl) {
                     if (isControl) {
                         lastControlVehicle = vehicle;
                         console.log("[LiveMod-Minimal] Stored stock police control vehicle.");
+                        logEmergencyClassification(vehicle, "Stock police");
                     } else {
                         lastSpawnedVehicle = vehicle;
                         console.log("[LiveMod-Minimal] Stored LAPD1 for siren test.");
+                        logEmergencyClassification(vehicle, "LAPD1");
                     }
                 }
             } catch (error) {
@@ -129,6 +149,22 @@ function toggleVehicleSiren(vehicle, label) {
     }
 }
 
+function toggleVehicleSirenNative(vehicle, label) {
+    if (!vehicle) {
+        console.log("[LiveMod-Minimal] " + label + ": spawn the vehicle first.");
+        return;
+    }
+
+    try {
+        const previousState = natives.isCarSirenOn(vehicle);
+        natives.switchCarSiren(vehicle, !previousState);
+        const resultingState = natives.isCarSirenOn(vehicle);
+        console.log("[LiveMod-Minimal] " + label + " native siren: " + previousState + " -> " + resultingState);
+    } catch (error) {
+        console.log("[LiveMod-Minimal] " + label + " native siren call threw: " + error);
+    }
+}
+
 addCommandHandler("lapd1test", function() {
     spawnVehicleByName(MODEL_NAME, false);
 });
@@ -143,6 +179,22 @@ addCommandHandler("policecontrol", function() {
 
 addCommandHandler("policesiren", function() {
     toggleVehicleSiren(lastControlVehicle, "Stock police");
+});
+
+addCommandHandler("lapd1native", function() {
+    toggleVehicleSirenNative(lastSpawnedVehicle, "LAPD1");
+});
+
+addCommandHandler("policenative", function() {
+    toggleVehicleSirenNative(lastControlVehicle, "Stock police");
+});
+
+addCommandHandler("lapd1class", function() {
+    logEmergencyClassification(lastSpawnedVehicle, "LAPD1");
+});
+
+addCommandHandler("policeclass", function() {
+    logEmergencyClassification(lastControlVehicle, "Stock police");
 });
 
 addEventHandler("OnResourceReady", function(event, resource) {
