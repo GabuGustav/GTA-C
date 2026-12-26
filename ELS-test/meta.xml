@@ -13,7 +13,7 @@
     <!-- Server -->
     <script src="server/server.js" type="server" language="javascript" />
 
-    <!-- Client -->
+    <!-- Client resource scripts (not a native client module) -->
     <script src="client/livemod.js" type="client" language="javascript" />
     <script src="client/spawner.js" type="client" language="javascript" />
     <script src="client/patterns.js" type="client" language="javascript" />
@@ -21,7 +21,7 @@
     <script src="client/lights.js" type="client" language="javascript" />
     <script src="client/controls.js" type="client" language="javascript" />
 
-    <!-- LiveMod Loose Vehicle Pack -->
+    <!-- Independent LiveMod addon vehicles only; no police/police2 replacements -->
     <file src="mods/lapd_pack/content.dat" type="client" />
     <file src="mods/lapd_pack/vehicles.ide" type="client" />
     <file src="mods/lapd_pack/handling.dat" type="client" />
@@ -34,11 +34,4 @@
     <file src="mods/lapd_pack/vehicles/lapd3.wtd" type="client" />
     <file src="mods/lapd_pack/vehicles/lapd4.wft" type="client" />
     <file src="mods/lapd_pack/vehicles/lapd4.wtd" type="client" />
-    <file src="mods/lapd_pack/lapd_pack.img" type="client" />
-
-    <!-- Base Police Slot Replacements (Streamed automatically via loadAssets) -->
-    <file src="mods/lapd_pack/vehicles/police.wft" type="client" />
-    <file src="mods/lapd_pack/vehicles/police.wtd" type="client" />
-    <file src="mods/lapd_pack/vehicles/police2.wft" type="client" />
-    <file src="mods/lapd_pack/vehicles/police2.wtd" type="client" />
 </meta>

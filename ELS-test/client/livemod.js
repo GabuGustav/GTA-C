@@ -29,7 +29,6 @@ function checkSingleModel(modelName) {
 }
 
 function verifyModelsAndReport() {
-    // Request addon models so we can test whether they actually stream into RAM
     for (let i = 0; i < POLICE_CATALOG.length; i++) {
         let entry = POLICE_CATALOG[i];
         if (!entry.addon) continue;
@@ -42,12 +41,11 @@ function verifyModelsAndReport() {
         } catch (e) {}
     }
 
-    // Wait 600ms, then audit and report every vehicle in POLICE_CATALOG individually
     setTimeout(function() {
         let addonCount = 0;
         let addonLoadedCount = 0;
 
-        console.log("=== [LiveMod] Per-Vehicle CDIMAGE & Memory Audit ===");
+        console.log("=== [LiveMod] Independent Addon Model Audit ===");
 
         for (let i = 0; i < POLICE_CATALOG.length; i++) {
             let entry = POLICE_CATALOG[i];
@@ -55,9 +53,7 @@ function verifyModelsAndReport() {
 
             if (entry.addon) {
                 addonCount++;
-                if (status.inCdimage && status.inRam) {
-                    addonLoadedCount++;
-                }
+                if (status.inCdimage && status.inRam) addonLoadedCount++;
             }
 
             let stateLabel = (status.inCdimage && status.inRam)
@@ -73,9 +69,9 @@ function verifyModelsAndReport() {
             );
         }
 
-        // Only report true if all addon vehicles actually loaded into RAM
         let allAddonsReady = (addonCount > 0 && addonLoadedCount === addonCount);
-        console.log("[LiveMod] Summary: " + addonLoadedCount + "/" + addonCount + " addon models loaded -> els:modelsReady = " + allAddonsReady);
+        console.log("[LiveMod] Summary: " + addonLoadedCount + "/" + addonCount +
+            " addon models loaded -> els:modelsReady = " + allAddonsReady);
         triggerNetworkEvent("els:modelsReady", allAddonsReady);
     }, 600);
 }
@@ -83,7 +79,13 @@ function verifyModelsAndReport() {
 function loadAssetsWithRetry(triesLeft) {
     if (isAssetsLoaded) return;
 
-    isAssetsLoaded = gta.liveMods.loadAssets(ASSET_FOLDER) === true;
+    try {
+        isAssetsLoaded = gta.liveMods.loadAssets(ASSET_FOLDER) === true;
+    } catch (e) {
+        console.log("[LiveMod] loadAssets threw: " + e);
+        isAssetsLoaded = false;
+    }
+
     console.log("[LiveMod] Assets (" + ASSET_FOLDER + ") -> " + isAssetsLoaded);
 
     if (isAssetsLoaded) {
@@ -93,62 +95,68 @@ function loadAssetsWithRetry(triesLeft) {
             loadAssetsWithRetry(triesLeft - 1);
         }, 1500);
     } else {
-        verifyModelsAndReport();
+        console.log("[LiveMod] ERROR: addon assets did not mount after retries.");
+        triggerNetworkEvent("els:modelsReady", false);
+    }
+}
+
+function loadDataWithRetry(triesLeft) {
+    if (isDataLoaded) return;
+
+    try {
+        isDataLoaded = gta.liveMods.load(DATA_MOD) === true;
+    } catch (e) {
+        console.log("[LiveMod] load threw: " + e);
+        isDataLoaded = false;
+    }
+
+    console.log("[LiveMod] Data (" + DATA_MOD + ") -> " + isDataLoaded);
+
+    if (isDataLoaded) {
+        // Important: definitions are loaded before loose WFT/WTD assets.
+        loadAssetsWithRetry(4);
+    } else if (triesLeft > 1) {
+        setTimeout(function() {
+            loadDataWithRetry(triesLeft - 1);
+        }, 1500);
+    } else {
+        console.log("[LiveMod] ERROR: LiveMod definitions did not load after retries.");
+        triggerNetworkEvent("els:modelsReady", false);
     }
 }
 
 function initLiveMods() {
     if (started) return;
     started = true;
-
-    // 1. Mount the .wft/.wtd vehicle assets FIRST
-    loadAssetsWithRetry(4);
+    loadDataWithRetry(4);
 }
 
-function loadAssetsWithRetry(triesLeft) {
-    if (isAssetsLoaded) return;
-
-    isAssetsLoaded = gta.liveMods.loadAssets(ASSET_FOLDER) === true;
-    console.log("[LiveMod] Assets (" + ASSET_FOLDER + ") -> " + isAssetsLoaded);
-
-    if (isAssetsLoaded) {
-        // 2. Load content.dat + vehicles.ide AFTER assets are mounted
-        isDataLoaded = gta.liveMods.load(DATA_MOD) === true;
-        console.log("[LiveMod] Data (" + DATA_MOD + ") -> " + isDataLoaded);
-        verifyModelsAndReport();
-    } else if (triesLeft > 1) {
-        setTimeout(function() {
-            loadAssetsWithRetry(triesLeft - 1);
-        }, 1500);
-    } else {
-        verifyModelsAndReport();
-    }
-}
-
-// Restored /memtest command:
-// - Run `/memtest` with no args to audit every vehicle in POLICE_CATALOG
-// - Run `/memtest <modelName>` to test & stream a specific vehicle into RAM
+// /memtest audits the catalogue; /memtest <modelName> requests one model.
 addCommandHandler("memtest", function(command, params) {
     let target = (params || "").trim().toLowerCase();
 
-    // Audit all vehicles in POLICE_CATALOG if no specific model name is given
     if (!target) {
-        message("[MemTest] Auditing all " + POLICE_CATALOG.length + " catalog vehicles (see console for full list)...", toColour(0, 220, 255, 255));
+        message("[MemTest] Auditing all " + POLICE_CATALOG.length +
+            " catalog vehicles (see console for full list)...", toColour(0, 220, 255, 255));
+
         for (let i = 0; i < POLICE_CATALOG.length; i++) {
             let entry = POLICE_CATALOG[i];
             let s = checkSingleModel(entry.model);
-            let line = "[MemTest] " + s.model + " | inCdimage=" + s.inCdimage + " | inRAM=" + s.inRam;
+            let line = "[MemTest] " + s.model +
+                " | inCdimage=" + s.inCdimage + " | inRAM=" + s.inRam;
             console.log(line);
             if (entry.addon || i < 4) {
-                message(line, s.inRam ? toColour(100, 255, 100, 255) : toColour(255, 180, 0, 255));
+                message(line, s.inRam
+                    ? toColour(100, 255, 100, 255)
+                    : toColour(255, 180, 0, 255));
             }
         }
         return;
     }
 
-    // Single-model deep check + requestModel test
     let before = checkSingleModel(target);
-    let msgBefore = "[MemTest] '" + target + "' | inCdimage=" + before.inCdimage + " | inRAM(before)=" + before.inRam;
+    let msgBefore = "[MemTest] '" + target + "' | inCdimage=" +
+        before.inCdimage + " | inRAM(before)=" + before.inRam;
     console.log(msgBefore);
     message(msgBefore, toColour(0, 220, 255, 255));
 
@@ -156,23 +164,23 @@ addCommandHandler("memtest", function(command, params) {
         natives.requestModel(before.hash);
         setTimeout(function() {
             let after = checkSingleModel(target);
-            let msgAfter = "[MemTest] '" + target + "' after requestModel -> inCdimage=" + after.inCdimage + " | inRAM=" + after.inRam;
+            let msgAfter = "[MemTest] '" + target +
+                "' after requestModel -> inCdimage=" + after.inCdimage +
+                " | inRAM=" + after.inRam;
             console.log(msgAfter);
-            message(msgAfter, after.inRam ? toColour(100, 255, 100, 255) : toColour(255, 80, 80, 255));
+            message(msgAfter, after.inRam
+                ? toColour(100, 255, 100, 255)
+                : toColour(255, 80, 80, 255));
         }, 500);
     }
 });
 
 addEventHandler("OnResourceReady", function(event, resource) {
-    if (resource === thisResource) {
-        initLiveMods();
-    }
+    if (resource === thisResource) initLiveMods();
 });
 
 setInterval(function() {
-    if (!started && thisResource.isReady) {
-        initLiveMods();
-    }
+    if (!started && thisResource.isReady) initLiveMods();
 }, 500);
 
 addEventHandler("OnResourceStop", function(event, resource) {
@@ -187,11 +195,11 @@ addEventHandler("OnResourceStop", function(event, resource) {
     }
 
     if (isAssetsLoaded) {
-        gta.liveMods.unloadAssets(ASSET_FOLDER);
+        try { gta.liveMods.unloadAssets(ASSET_FOLDER); } catch (e) {}
         isAssetsLoaded = false;
     }
     if (isDataLoaded) {
-        gta.liveMods.unload(DATA_MOD);
+        try { gta.liveMods.unload(DATA_MOD); } catch (e) {}
         isDataLoaded = false;
     }
     started = false;
