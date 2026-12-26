@@ -101,10 +101,28 @@ function initLiveMods() {
     if (started) return;
     started = true;
 
-    isDataLoaded = gta.liveMods.load(DATA_MOD) === true;
-    console.log("[LiveMod] Data (" + DATA_MOD + ") -> " + isDataLoaded);
-
+    // 1. Mount the .wft/.wtd vehicle assets FIRST
     loadAssetsWithRetry(4);
+}
+
+function loadAssetsWithRetry(triesLeft) {
+    if (isAssetsLoaded) return;
+
+    isAssetsLoaded = gta.liveMods.loadAssets(ASSET_FOLDER) === true;
+    console.log("[LiveMod] Assets (" + ASSET_FOLDER + ") -> " + isAssetsLoaded);
+
+    if (isAssetsLoaded) {
+        // 2. Load content.dat + vehicles.ide AFTER assets are mounted
+        isDataLoaded = gta.liveMods.load(DATA_MOD) === true;
+        console.log("[LiveMod] Data (" + DATA_MOD + ") -> " + isDataLoaded);
+        verifyModelsAndReport();
+    } else if (triesLeft > 1) {
+        setTimeout(function() {
+            loadAssetsWithRetry(triesLeft - 1);
+        }, 1500);
+    } else {
+        verifyModelsAndReport();
+    }
 }
 
 // Restored /memtest command:
