@@ -114,55 +114,66 @@ addEventHandler("OnProcess", function(event, deltaTime) {
 });
 
 
-// Read-only diagnostic snapshot for addon vehicle extras and native police classification.
-// Run /elsdiag once at each ELS stage (0, 1, 2, 3).
+// Read-only diagnostic snapshot for the player's current vehicle and spawned addon vehicles.
+// Run /elsdiag at each ELS stage (0, 1, 2, 3).
 addCommandHandler("elsdiag", function(command, params) {
-    if (typeof addonVehicles === "undefined") {
-        console.log("[ELSDiag] addonVehicles is not available.");
+    console.log("[ELSDiag] command received");
+
+    let targets = [];
+    let seen = [];
+
+    function addTarget(handle, model, stage, source) {
+        if (!handle) return;
+        for (let i = 0; i < seen.length; i++) {
+            if (seen[i] === handle) return;
+        }
+        seen.push(handle);
+        targets.push({ handle: handle, model: model || "unknown", stage: stage, source: source });
+    }
+
+    if (typeof addonVehicles !== "undefined") {
+        for (let ownerIdx in addonVehicles) {
+            let entry = addonVehicles[ownerIdx];
+            if (entry && entry.handle && isVehicleStreamed(entry.handle)) {
+                addTarget(entry.handle, entry.model, entry.stage, "addon owner " + ownerIdx);
+            }
+        }
+    }
+
+    // Include the vehicle the player is currently sitting in (e.g. stock police).
+    try {
+        if (localPlayer && localPlayer.vehicle) {
+            addTarget(localPlayer.vehicle, "player vehicle", getVehicleELSStage(localPlayer.vehicle), "localPlayer.vehicle");
+        }
+    } catch (e) {
+        console.log("[ELSDiag] Could not read localPlayer.vehicle: " + e);
+    }
+
+    if (targets.length === 0) {
+        let line = "[ELSDiag] No streamed addon vehicle or occupied player vehicle found.";
+        console.log(line);
+        message(line, toColour(255, 180, 0, 255));
         return;
     }
 
-    let found = false;
-    for (let ownerIdx in addonVehicles) {
-        let entry = addonVehicles[ownerIdx];
-        if (!entry || !entry.handle || !isVehicleStreamed(entry.handle)) continue;
-        found = true;
-
-        let emergency = "unavailable";
-        let siren = "unavailable";
-        try {
-            emergency = natives.isEmergencyServicesVehicle(entry.handle);
-        } catch (e) {
-            emergency = "error: " + e;
-        }
-        try {
-            siren = natives.isCarSirenOn(entry.handle);
-        } catch (e) {
-            siren = "error: " + e;
-        }
-
-        console.log(
-            "[ELSDiag] model=" + entry.model +
-            " owner=" + ownerIdx +
-            " stage=" + entry.stage +
-            " emergencyVehicle=" + emergency +
-            " sirenOn=" + siren
-        );
+    for (let t = 0; t < targets.length; t++) {
+        let target = targets[t];
+        let header = "[ELSDiag] " + target.model + " | source=" + target.source + " | stage=" + target.stage;
+        console.log(header);
+        message(header, toColour(0, 220, 255, 255));
 
         let extraStates = [];
         for (let extra = 1; extra <= 9; extra++) {
             let state = "error";
             try {
-                state = natives.isVehicleExtraTurnedOn(entry.handle, extra);
+                state = natives.isVehicleExtraTurnedOn(target.handle, extra);
             } catch (e) {
                 state = "error: " + e;
             }
             extraStates.push(extra + "=" + state);
         }
-        console.log("[ELSDiag] extras " + entry.model + ": " + extraStates.join(", "));
-    }
-
-    if (!found) {
-        console.log("[ELSDiag] No streamed addon vehicles found. Spawn an addon vehicle first.");
+        let extraLine = "[ELSDiag] extras: " + extraStates.join(", ");
+        console.log(extraLine);
+        message(extraLine, toColour(180, 255, 180, 255));
     }
 });
