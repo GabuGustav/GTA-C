@@ -12,7 +12,7 @@ It does not hook GTA IV, scan game memory, load IDE files, or modify vehicles.
 4. The module exposes `module.client_probe.ping()`.
 5. GTA Connected calls the exported `UnregisterModule` entry point when unloading.
 
-The module writes `client_module_probe.log` beside the DLL. It also sends a message through the SDK module logger after successful registration.
+The module writes `client_module_probe.log` beside the DLL, falling back to the Windows temporary directory if the module folder is not writable. It also sends a message through the SDK module logger after successful registration.
 
 ## Requirements
 
