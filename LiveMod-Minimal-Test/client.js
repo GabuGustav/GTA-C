@@ -6,6 +6,7 @@ const MODEL_NAME = "lapd1";
 
 let liveModLoaded = false;
 let spawnInProgress = false;
+let lastSpawnedVehicle = null;
 
 function getModelHash(name) {
     const key = name.toLowerCase();
@@ -88,7 +89,11 @@ function spawnTestVehicle() {
             try {
                 const vehicle = gta.createVehicle(modelHash | 0, spawnPos);
                 console.log("[LiveMod-Minimal] gta.createVehicle result: " + (vehicle ? "created" : "null"));
-                if (vehicle) vehicle.heading = localPlayer.heading;
+                if (vehicle) {
+                    vehicle.heading = localPlayer.heading;
+                    lastSpawnedVehicle = vehicle;
+                    console.log("[LiveMod-Minimal] Stored spawned vehicle for /lapd1siren test.");
+                }
             } catch (error) {
                 console.log("[LiveMod-Minimal] gta.createVehicle threw: " + error);
             }
@@ -99,8 +104,27 @@ function spawnTestVehicle() {
     }
 }
 
+function toggleTestVehicleSiren() {
+    if (!lastSpawnedVehicle) {
+        console.log("[LiveMod-Minimal] Siren test: spawn LAPD1 first with /lapd1test.");
+        return;
+    }
+
+    try {
+        const previousState = lastSpawnedVehicle.siren;
+        lastSpawnedVehicle.siren = !previousState;
+        console.log("[LiveMod-Minimal] vehicle.siren: " + previousState + " -> " + lastSpawnedVehicle.siren);
+    } catch (error) {
+        console.log("[LiveMod-Minimal] vehicle.siren read/write threw: " + error);
+    }
+}
+
 addCommandHandler("lapd1test", function() {
     spawnTestVehicle();
+});
+
+addCommandHandler("lapd1siren", function() {
+    toggleTestVehicleSiren();
 });
 
 addEventHandler("OnResourceReady", function(event, resource) {
