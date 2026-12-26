@@ -97,7 +97,9 @@ function loadAssetsWithRetry(triesLeft) {
     console.log("[LiveMod] Assets (" + ASSET_FOLDER + ") -> " + isAssetsLoaded);
 
     if (isAssetsLoaded) {
-        loadDataAfterAssets();
+        // Give the streaming layer a moment to finish registering loose assets
+        // before parsing IDE/CARCOLS/HANDLING definitions.
+        setTimeout(loadDataAfterAssets, 1000);
     } else if (triesLeft > 1) {
         setTimeout(function() {
             loadAssetsWithRetry(triesLeft - 1);
