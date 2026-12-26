@@ -1,6 +1,6 @@
 "use strict";
 
-const LIVE_MOD_FILE = "mod/content.dat";
+const LIVE_MOD_FILE = "mod";
 const MODEL_NAME = "lapd1";
 
 let liveModLoaded = false;
