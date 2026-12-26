@@ -6,6 +6,7 @@ const ASSET_FOLDER = "mods/lapd_pack/vehicles";
 let isDataLoaded = false;
 let isAssetsLoaded = false;
 let started = false;
+let dataLoadAttempted = false;
 
 function checkSingleModel(modelName) {
     let hash = getModelHash(modelName);
@@ -80,6 +81,15 @@ function verifyModelsAndReport() {
     }, 600);
 }
 
+function loadDataAfterAssets() {
+    if (!dataLoadAttempted) {
+        dataLoadAttempted = true;
+        isDataLoaded = gta.liveMods.load(DATA_MOD) === true;
+        console.log("[LiveMod] Data (" + DATA_MOD + ") after assets -> " + isDataLoaded);
+    }
+    verifyModelsAndReport();
+}
+
 function loadAssetsWithRetry(triesLeft) {
     if (isAssetsLoaded) return;
 
@@ -87,13 +97,13 @@ function loadAssetsWithRetry(triesLeft) {
     console.log("[LiveMod] Assets (" + ASSET_FOLDER + ") -> " + isAssetsLoaded);
 
     if (isAssetsLoaded) {
-        verifyModelsAndReport();
+        loadDataAfterAssets();
     } else if (triesLeft > 1) {
         setTimeout(function() {
             loadAssetsWithRetry(triesLeft - 1);
         }, 1500);
     } else {
-        verifyModelsAndReport();
+        loadDataAfterAssets();
     }
 }
 
@@ -101,9 +111,9 @@ function initLiveMods() {
     if (started) return;
     started = true;
 
-    isDataLoaded = gta.liveMods.load(DATA_MOD) === true;
-    console.log("[LiveMod] Data (" + DATA_MOD + ") -> " + isDataLoaded);
-
+    // Load model assets before IDE/CARCOLS/HANDLING data so the data loader
+    // can resolve the addon model names. The wiki does not specify ordering;
+    // this sequence is being tested against the previous 0-of-0 IDE result.
     loadAssetsWithRetry(4);
 }
 
