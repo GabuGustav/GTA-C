@@ -39,7 +39,18 @@ static void LogToFile(const char* message)
 
     FILE* file = nullptr;
     if (fopen_s(&file, path, "a") != 0 || !file)
-        return;
+    {
+        char tempPath[MAX_PATH] = {};
+        DWORD tempLength = GetTempPathA(MAX_PATH, tempPath);
+        if (tempLength == 0 || tempLength >= MAX_PATH)
+            return;
+
+        if (strcat_s(tempPath, MAX_PATH, "client_module_probe.log") != 0)
+            return;
+
+        if (fopen_s(&file, tempPath, "a") != 0 || !file)
+            return;
+    }
 
     SYSTEMTIME now = {};
     GetLocalTime(&now);
