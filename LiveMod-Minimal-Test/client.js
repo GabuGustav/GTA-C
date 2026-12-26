@@ -1,6 +1,7 @@
 "use strict";
 
 const LIVE_MOD_FILE = "mod";
+const ASSET_FOLDER = "mod/vehicles";
 const MODEL_NAME = "lapd1";
 
 let liveModLoaded = false;
@@ -28,6 +29,11 @@ function loadTestMod() {
     try {
         liveModLoaded = gta.liveMods.load(LIVE_MOD_FILE) === true;
         console.log("[LiveMod-Minimal] gta.liveMods.load('" + LIVE_MOD_FILE + "') -> " + liveModLoaded);
+
+        if (liveModLoaded) {
+            const assetsLoaded = gta.liveMods.loadAssets(ASSET_FOLDER) === true;
+            console.log("[LiveMod-Minimal] gta.liveMods.loadAssets('" + ASSET_FOLDER + "') -> " + assetsLoaded);
+        }
     } catch (error) {
         console.log("[LiveMod-Minimal] Load threw: " + error);
     }
