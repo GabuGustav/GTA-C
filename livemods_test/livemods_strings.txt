@@ -1,0 +1,39 @@
+Folders: C:\Users\HomePC\AppData\Local\Jack's Mini Network\Grand Theft Auto Connected; D:\SteamLibrary\steamapps\common\Grand Theft Auto IV\GTAIV\Retail
+Files checked: 23
+
+===== C:\Users\HomePC\AppData\Local\Jack's Mini Network\Grand Theft Auto Connected\Client.dll =====
+%f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %d %f
+%f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %d
+a word too long
+%31s %d %d %d %d %d %d %d %d %d %d %d
+empty
+;the end
+M_Y_MULTIPLAYER
+ is not a ped of this mod
+HANDLING 
+IDE 
+;#^!$%
+!$%
+car3
+car4
+col
+POLICE_SCANNER_PREFIX_%s
+car
+POLICE_SCANNER_COLOUR_%s
+mods:/
+EXIT
+/content.dat
+IMG 
+IMGLIST 
+.wdr
+WATER 
+IPL 
+CARGRP 
+PEDGRP 
+PEDVARS 
+, some left out: their group is full
+PEDPERSONALITY 
+CARCOLS 
+VEHICLEAUDIO 
+wtd
+Files with matches: 1

@@ -1,0 +1,9 @@
+<meta>
+	<info author="GGPlays" type="test" version="1.0" description="liveMods test" />
+	<script src="client.js" type="client" language="javascript" />
+	<script src="server.js" type="server" language="javascript" />
+	<file src="assets/ingot.wft" type="client" />
+	<file src="assets/ingot.wtd" type="client" />
+	<file src="testmod/content.dat" type="client" />
+	<file src="testmod/vehicles.ide" type="client" />
+</meta>
