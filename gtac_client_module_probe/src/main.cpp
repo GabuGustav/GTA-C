@@ -18,17 +18,17 @@ static void LogToFile(const char* message)
 
     if (length > 0 && length < MAX_PATH)
     {
-        char* slash = strrchr(path, '\\\\');
-        char* backslash = strrchr(path, '/');
+        char* slash = strrchr(path, '\\');
+        char* forwardSlash = strrchr(path, '/');
         char* separator = slash;
 
-        if (!separator || (backslash && backslash > separator))
-            separator = backslash;
+        if (!separator || (forwardSlash && forwardSlash > separator))
+            separator = forwardSlash;
 
         if (separator)
-            *(separator + 1) = '\\0';
+            *(separator + 1) = '\0';
         else
-            path[0] = '\\0';
+            path[0] = '\0';
 
         strncat_s(path, MAX_PATH, "client_module_probe.log", _TRUNCATE);
     }
@@ -45,7 +45,7 @@ static void LogToFile(const char* message)
     GetLocalTime(&now);
     std::fprintf(
         file,
-        "[%04u-%02u-%02u %02u:%02u:%02u.%03u] [client_probe] %s\\n",
+        "[%04u-%02u-%02u %02u:%02u:%02u.%03u] [client_probe] %s\n",
         now.wYear, now.wMonth, now.wDay,
         now.wHour, now.wMinute, now.wSecond, now.wMilliseconds,
         message ? message : "(null)"
