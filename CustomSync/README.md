@@ -38,6 +38,10 @@ The dedicated Sync Module will provide additional synchronization services and v
 - Ownership, occupancy, entity lifecycle, and recovery behavior must be proven in the target runtime.
 - The old implementation must not be treated as a finished replacement for GTA Connected's native synchronization.
 
+## Current architecture plan
+
+- `docs/customsync-unified-engine-plan.md` — unified native engine, shared resource API, state machine, entity profiles, authority, interest management, event notifications, implementation phases, and verification gates.
+
 ## Related resources and research
 
 - `CustomSyncCompatProbe` — isolated custom-network-event transport probe.
