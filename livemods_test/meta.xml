@@ -1,9 +1,17 @@
 <meta>
-	<info author="GGPlays" type="test" version="1.0" description="liveMods test" />
+	<info author="GGPlays" type="test" version="2.0" description="Add-on LAPD cars" />
 	<script src="client.js" type="client" language="javascript" />
 	<script src="server.js" type="server" language="javascript" />
-	<file src="assets/ingot.wft" type="client" />
-	<file src="assets/ingot.wtd" type="client" />
-	<file src="testmod/content.dat" type="client" />
-	<file src="testmod/vehicles.ide" type="client" />
+	<file src="lapd/content.dat" type="client" />
+	<file src="lapd/vehicles.ide" type="client" />
+	<file src="lapd/handling.dat" type="client" />
+	<file src="lapd/carcols.dat" type="client" />
+	<file src="lapd/files/police5.wft" type="client" />
+	<file src="lapd/files/police5.wtd" type="client" />
+	<file src="lapd/files/police6.wft" type="client" />
+	<file src="lapd/files/police6.wtd" type="client" />
+	<file src="lapd/files/lapd3.wft" type="client" />
+	<file src="lapd/files/lapd3.wtd" type="client" />
+	<file src="lapd/files/lapd4.wft" type="client" />
+	<file src="lapd/files/lapd4.wtd" type="client" />
 </meta>

@@ -1,10 +1,8 @@
 "use strict";
 
 const DATA_MOD = "mods/lapd_pack";
-const ASSET_FOLDER = "mods/lapd_pack/vehicles";
 
 let isDataLoaded = false;
-let isAssetsLoaded = false;
 let started = false;
 
 function checkSingleModel(modelName) {
@@ -69,66 +67,23 @@ function verifyModelsAndReport() {
             );
         }
 
-        let allAddonsReady = (addonCount > 0 && addonLoadedCount === addonCount);
         console.log("[LiveMod] Summary: " + addonLoadedCount + "/" + addonCount +
-            " addon models loaded -> els:modelsReady = " + allAddonsReady);
-        triggerNetworkEvent("els:modelsReady", allAddonsReady);
+            " addon models loaded");
     }, 600);
-}
-
-function loadAssetsWithRetry(triesLeft) {
-    if (isAssetsLoaded) return;
-
-    try {
-        isAssetsLoaded = gta.liveMods.loadAssets(ASSET_FOLDER) === true;
-    } catch (e) {
-        console.log("[LiveMod] loadAssets threw: " + e);
-        isAssetsLoaded = false;
-    }
-
-    console.log("[LiveMod] Assets (" + ASSET_FOLDER + ") -> " + isAssetsLoaded);
-
-    if (isAssetsLoaded) {
-        verifyModelsAndReport();
-    } else if (triesLeft > 1) {
-        setTimeout(function() {
-            loadAssetsWithRetry(triesLeft - 1);
-        }, 1500);
-    } else {
-        console.log("[LiveMod] ERROR: addon assets did not mount after retries.");
-        triggerNetworkEvent("els:modelsReady", false);
-    }
-}
-
-function loadDataWithRetry(triesLeft) {
-    if (isDataLoaded) return;
-
-    try {
-        isDataLoaded = gta.liveMods.load(DATA_MOD) === true;
-    } catch (e) {
-        console.log("[LiveMod] load threw: " + e);
-        isDataLoaded = false;
-    }
-
-    console.log("[LiveMod] Data (" + DATA_MOD + ") -> " + isDataLoaded);
-
-    if (isDataLoaded) {
-        // Important: definitions are loaded before loose WFT/WTD assets.
-        loadAssetsWithRetry(4);
-    } else if (triesLeft > 1) {
-        setTimeout(function() {
-            loadDataWithRetry(triesLeft - 1);
-        }, 1500);
-    } else {
-        console.log("[LiveMod] ERROR: LiveMod definitions did not load after retries.");
-        triggerNetworkEvent("els:modelsReady", false);
-    }
 }
 
 function initLiveMods() {
     if (started) return;
     started = true;
-    loadDataWithRetry(4);
+
+    try {
+        isDataLoaded = gta.liveMods.load(DATA_MOD) === true;
+    } catch (e) {
+        console.log("[LiveMod] load threw: " + e);
+    }
+    console.log("[LiveMod] load(" + DATA_MOD + ") -> " + isDataLoaded);
+
+    if (isDataLoaded) verifyModelsAndReport();
 }
 
 // /memtest audits the catalogue; /memtest <modelName> requests one model.
@@ -186,6 +141,7 @@ setInterval(function() {
 addEventHandler("OnResourceStop", function(event, resource) {
     if (resource !== thisResource) return;
 
+
     for (let i = 0; i < POLICE_CATALOG.length; i++) {
         if (POLICE_CATALOG[i].addon) {
             try {
@@ -194,10 +150,6 @@ addEventHandler("OnResourceStop", function(event, resource) {
         }
     }
 
-    if (isAssetsLoaded) {
-        try { gta.liveMods.unloadAssets(ASSET_FOLDER); } catch (e) {}
-        isAssetsLoaded = false;
-    }
     if (isDataLoaded) {
         try { gta.liveMods.unload(DATA_MOD); } catch (e) {}
         isDataLoaded = false;

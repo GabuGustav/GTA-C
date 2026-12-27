@@ -21,17 +21,14 @@ const POLICE_CATALOG = [
     { model: "lapd3", label: "2000 Crown Vic LAPD (Addon Var 3)",          category: "Addon LAPD", addon: true,  slicktop: false },
     { model: "lapd4", label: "2000 Crown Vic LAPD Slicktop (Addon Var 4)", category: "Addon LAPD", addon: true,  slicktop: true  },
 
-    // Untouched Base GTA IV & EFLC Police Vehicles
+    // Untouched base GTA IV police vehicles
     { model: "police",     label: "Police Cruiser",       category: "Base Game", addon: false, slicktop: false },
     { model: "police2",    label: "Police Patrol",        category: "Base Game", addon: false, slicktop: false },
     { model: "fbi",        label: "FIB Buffalo",          category: "Base Game", addon: false, slicktop: false },
     { model: "noose",      label: "NOOSE Cruiser",        category: "Base Game", addon: false, slicktop: false },
     { model: "polpatriot", label: "Police Patriot",       category: "Base Game", addon: false, slicktop: false },
     { model: "pstockade",  label: "Police Stockade",      category: "Base Game", addon: false, slicktop: false },
-    { model: "nstockade",  label: "NOOSE Enforcer",       category: "Base Game", addon: false, slicktop: false },
-    { model: "police3",    label: "EFLC Police Cruiser",  category: "EFLC",      addon: false, slicktop: false },
-    { model: "police4",    label: "EFLC Stainer Cruiser", category: "EFLC",      addon: false, slicktop: false },
-    { model: "policeb",    label: "EFLC Police Bike",     category: "EFLC",      addon: false, slicktop: false }
+    { model: "nstockade",  label: "NOOSE Enforcer",       category: "Base Game", addon: false, slicktop: false }
 ];
 
 const ELS_ALLOWED_MODELS = {};

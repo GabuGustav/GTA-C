@@ -1,8 +1,7 @@
 "use strict";
 
 let playerSpawnedCars = {};
-let playerAddonCars = {}; // { [clientIndex]: { model, pos, heading, stage } }
-let clientAddonReady = {};
+let vehicleStages = {};   // { [vehicleId]: stage }
 
 const DEFAULT_SPAWN_POS = new Vec3(102.0, 850.0, 15.0);
 const DEFAULT_SKIN = 0;
@@ -22,48 +21,34 @@ function ensurePlayerSpawned(client, customPos, customHeading) {
 addEventHandler("OnPlayerJoined", function(event, client) {
     setTimeout(function() {
         ensurePlayerSpawned(client);
-        // Send any already-spawned addon cars to the newly joined player
-        for (let ownerIdx in playerAddonCars) {
-            let ac = playerAddonCars[ownerIdx];
-            triggerNetworkEvent("els:spawnAddon", client, Number(ownerIdx), ac.model, ac.pos, ac.heading, false);
-            if (ac.stage > 0) {
-                triggerNetworkEvent("els:syncAddonStage", client, Number(ownerIdx), ac.stage);
-            }
+        // Cars sync by themselves; the new player only needs the lights that are on
+        for (let id in vehicleStages) {
+            triggerNetworkEvent("els:syncStage", client, Number(id), vehicleStages[id]);
         }
     }, 1000);
 });
 
-addNetworkHandler("els:modelsReady", function(client, addonReady) {
-    clientAddonReady[client.index] = Boolean(addonReady);
-});
+function destroyById(vehicleId) {
+    if (vehicleId === undefined || vehicleId < 0) return;
+    try {
+        let car = getElementFromId(vehicleId);
+        if (car) destroyElement(car);
+    } catch (e) {
+        console.log("[ELS Server] Could not remove element " + vehicleId + ": " + e);
+    }
+    delete vehicleStages[vehicleId];
+}
 
 function cleanupPlayerVehicles(clientIndex) {
-    if (playerSpawnedCars[clientIndex] !== undefined) {
-        try {
-            let oldVeh = getElementFromId(playerSpawnedCars[clientIndex]);
-            if (oldVeh && oldVeh.id !== -1 && typeof oldVeh.destroy === "function") {
-                oldVeh.destroy();
-            }
-        } catch (e) {}
-        delete playerSpawnedCars[clientIndex];
-    }
-    if (playerAddonCars[clientIndex] !== undefined) {
-        delete playerAddonCars[clientIndex];
-        triggerNetworkEvent("els:removeAddon", null, clientIndex);
-    }
+    destroyById(playerSpawnedCars[clientIndex]);
+    delete playerSpawnedCars[clientIndex];
 }
 
 function spawnPoliceCarForClient(client, modelName, clientPos, clientHeading) {
     let ped = ensurePlayerSpawned(client, clientPos, clientHeading);
     if (!ped) return;
 
-    let entry = null;
-    for (let i = 0; i < POLICE_CATALOG.length; i++) {
-        if (POLICE_CATALOG[i].model.toLowerCase() === String(modelName).toLowerCase()) {
-            entry = POLICE_CATALOG[i];
-            break;
-        }
-    }
+    let entry = POLICE_CATALOG.find(item => item.model === String(modelName).toLowerCase());
     if (!entry) return;
 
     cleanupPlayerVehicles(client.index);
@@ -76,43 +61,33 @@ function spawnPoliceCarForClient(client, modelName, clientPos, clientHeading) {
         p.z + 0.5
     );
 
-    // 1. True Addon Vehicle (lapd1 - lapd4): Spawn via native client CREATE_CAR + network sync
-    if (entry.addon) {
-        playerAddonCars[client.index] = {
-            model: entry.model,
-            pos: spawnPos,
-            heading: h,
-            stage: 0
-        };
-        console.log("[ELS Server] Broadcasting independent addon vehicle '" + entry.model + "' for " + client.name);
-        triggerNetworkEvent("els:spawnAddon", null, client.index, entry.model, spawnPos, h, true);
-        messageClient("[ELS] Spawned Addon: " + entry.label, client, toColour(0, 200, 255, 255));
-        return;
-    }
-
-    // 2. Base Game Vehicle: Spawn via server gta.createVehicle
-    let modelHash = getModelHash(entry.model);
-    let veh = gta.createVehicle(modelHash, spawnPos);
+    // "| 0" sends the hash as a signed number. Without it, hashes of 2147483648 and up
+    // (lapd1, lapd3) reach the server as a broken model and no game can create the car.
+    let veh = gta.createVehicle(getModelHash(entry.model) | 0, spawnPos);
     if (!veh) {
-        messageClient("[ELS] Server could not create base vehicle: " + entry.model, client, toColour(255, 80, 80, 255));
+        console.log("[ELS Server] createVehicle failed for " + entry.model);
         return;
     }
 
-    veh.heading = h;
-    veh.colour1 = 0;
-    veh.colour2 = 113;
+    try {
+        veh.heading = h;
+        veh.colour1 = entry.addon ? 113 : 0;
+        veh.colour2 = 113;
+    } catch (e) {
+        console.log("[ELS Server] Could not set up " + entry.model + ": " + e);
+    }
     if (typeof veh.setSyncer === "function") veh.setSyncer(client);
-    veh.setData("els:stage", 0, true);
+
     playerSpawnedCars[client.index] = veh.id;
+    console.log("[ELS Server] " + client.name + " owns " + entry.model + " (element " + veh.id + ")");
 
     setTimeout(function() {
-        if (client.player && veh && veh.id !== -1) {
+        if (client.player && getElementFromId(veh.id)) {
             client.player.warpIntoVehicle(veh, 0);
         }
-    }, 150);
+    }, 500);
 
-    triggerNetworkEvent("els:vehicleSpawned", client, veh.id);
-    messageClient("[ELS] Spawned: " + entry.label, client, toColour(0, 200, 255, 255));
+    triggerNetworkEvent("els:vehicleSpawned", client, veh.id, entry.model);
 }
 
 addNetworkHandler("els:spawnVehicle", function(client, modelName, clientPos, clientHeading) {
@@ -126,32 +101,19 @@ addCommandHandler("v", function(command, params, client) {
 });
 
 addNetworkHandler("els:setStage", function(client, vehicleId, stage) {
-    let cleanStage = Math.max(0, Math.min(3, Number(stage) || 0));
+    let drivesIt = client.player && client.player.vehicle && client.player.vehicle.id === vehicleId;
+    if (!drivesIt && playerSpawnedCars[client.index] !== vehicleId) return;
 
-    if (playerAddonCars[client.index]) {
-        playerAddonCars[client.index].stage = cleanStage;
-        triggerNetworkEvent("els:syncAddonStage", null, client.index, cleanStage);
-        return;
-    }
-
-    let ped = client.player;
-    if (!ped || !ped.vehicle || ped.vehicle.id !== vehicleId) return;
-    ped.vehicle.setData("els:stage", cleanStage, true);
-});
-
-addNetworkHandler("els:syncAddonTransform", function(client, pos, heading) {
-    if (!playerAddonCars[client.index]) return;
-    playerAddonCars[client.index].pos = pos;
-    playerAddonCars[client.index].heading = heading;
-    let clients = getClients();
-    for (let i = 0; i < clients.length; i++) {
-        if (clients[i].index !== client.index) {
-            triggerNetworkEvent("els:updateAddonTransform", clients[i], client.index, pos, heading);
-        }
-    }
+    vehicleStages[vehicleId] = Math.max(0, Math.min(3, Number(stage) || 0));
+    triggerNetworkEvent("els:syncStage", null, vehicleId, vehicleStages[vehicleId]);
 });
 
 addEventHandler("OnPlayerQuit", function(event, client) {
     cleanupPlayerVehicles(client.index);
-    delete clientAddonReady[client.index];
+});
+
+addEventHandler("OnResourceStop", function(event, resource) {
+    if (resource !== thisResource) return;
+    for (let index in playerSpawnedCars) destroyById(playerSpawnedCars[index]);
+    playerSpawnedCars = {};
 });

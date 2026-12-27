@@ -19,6 +19,7 @@
     <script src="client/patterns.js" type="client" language="javascript" />
     <script src="client/addon_sync.js" type="client" language="javascript" />
     <script src="client/lights.js" type="client" language="javascript" />
+    <script src="client/ghost.js" type="client" language="javascript" />
     <script src="client/controls.js" type="client" language="javascript" />
 
     <!-- Independent LiveMod addon vehicles only; no police/police2 replacements -->

@@ -1,0 +1,8 @@
+IDE mods:/lapd/vehicles.ide
+HANDLING mods:/lapd/handling.dat
+CARCOLS mods:/lapd/carcols.dat
+IMG mods:/lapd/files
+VEHICLEAUDIO police5 POLICE
+VEHICLEAUDIO police6 POLICE
+VEHICLEAUDIO lapd3 POLICE
+VEHICLEAUDIO lapd4 POLICE
