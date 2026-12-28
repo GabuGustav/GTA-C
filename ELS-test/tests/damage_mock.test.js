@@ -29,6 +29,15 @@ vm.runInContext(fs.readFileSync("ELS-test/client/damage.js", "utf8"), context);
 
 assert.equal(context.ELS_DAMAGE.runMockTest(), true, "extra activation must not erase pre-existing health damage");
 
+const helperVehicle = { body: 810, engine: 730, tank: 920, damagedDoors: { 1: true, 4: true } };
+assert.deepEqual(
+    JSON.parse(JSON.stringify(context.ELS_DAMAGE.readHealth(helperVehicle, context.natives))),
+    { body: 810, engine: 730, tank: 920 },
+    "sync sampler can access the shared health reader"
+);
+assert.equal(context.ELS_DAMAGE.readDoors(helperVehicle, context.natives), 2,
+    "sync sampler can access the shared door reader");
+
 const damagedVehicle = { body: 620, engine: 245, tank: 880, damagedDoors: {} };
 context.natives.getCarHealth = v => v.body;
 context.natives.getEngineHealth = v => v.engine;
