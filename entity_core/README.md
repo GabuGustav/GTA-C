@@ -2,7 +2,7 @@
 
 A reusable GTA Connected server native module for entity registration, metadata, state management, and synchronization logic.
 
-**Current status:** M1 and M2 have been verified by the user on GTA Connected 1.7.3. M3 is underway; its first increment adds UUID primary keys, runtime generations, and persistent player/principal owner-key references. The new identity increment still needs a Windows build, CTest run, and server smoke test.
+**Current status:** M1 and M2 have been verified by the user on GTA Connected 1.7.3. M3 is underway; its first increment adds UUID primary keys, runtime generations, and persistent player/principal owner-key references. The new identity increment builds and passes CTest on Windows x64 and Linux x64 in GitHub Actions; the expanded server smoke test is still pending.
 
 ## Bootstrap API
 
