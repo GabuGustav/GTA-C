@@ -1,4 +1,5 @@
 #include "registry.h"
+#include "vehicle_condition.h"
 #include <iostream>
 #include <string>
 #include <vector>
@@ -51,5 +52,23 @@ int main() {
     CHECK(reusedRecord.generation==2 && reusedRecord.entityKey!=firstKey);
     CHECK(r.UnregisterByKey(reusedRecord.entityKey) && !r.GetByKey(reusedRecord.entityKey,record));
     r.Clear(); CHECK(r.Count()==0);
+    VehicleConditionRegistry conditions;
+    const std::string vehicleKey="2b2f8a10-4d18-4f7d-8b4c-11a7aaf0c010";
+    CHECK(conditions.Create(vehicleKey,playerKey,"lapd1"));
+    CHECK(!conditions.Create(vehicleKey,playerKey,"lapd1"));
+    VehicleConditionRecord condition;
+    CHECK(conditions.Get(vehicleKey,condition)&&condition.status=="active"&&condition.model=="lapd1");
+    CHECK(condition.values.at("engine_health")==1000.0);
+    CHECK(conditions.SetValue(vehicleKey,"engine_health",247.5));
+    CHECK(conditions.SetValue(vehicleKey,"damaged_doors",2.0));
+    CHECK(!conditions.SetValue(vehicleKey,"engine_health",1001.0));
+    CHECK(!conditions.SetValue(vehicleKey,"unknown_field",1.0));
+    CHECK(!conditions.SetValue(vehicleKey,"engine_health",-1.0));
+    CHECK(conditions.Get(vehicleKey,condition)&&condition.values.at("engine_health")==247.5);
+    CHECK(conditions.SetStatus(vehicleKey,"total_loss"));
+    CHECK(!conditions.SetValue(vehicleKey,"engine_health",500.0));
+    CHECK(!conditions.SetStatus(vehicleKey,"active"));
+    CHECK(conditions.Get(vehicleKey,condition)&&condition.status=="total_loss");
+    conditions.Clear();CHECK(!conditions.Get(vehicleKey,condition));
     return 0;
 }

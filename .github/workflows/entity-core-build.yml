@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/reusable-entity-module
+      - feature/vehicle-condition-framework
     paths:
       - "entity_core/**"
       - ".github/workflows/entity-core-build.yml"

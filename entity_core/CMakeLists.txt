@@ -18,6 +18,7 @@ add_library(entity_core SHARED
     src/main.cpp
     src/api.cpp
     src/registry.cpp
+    src/vehicle_condition.cpp
 )
 
 target_include_directories(entity_core PRIVATE
@@ -54,6 +55,7 @@ if(BUILD_TESTING)
     add_executable(entity_core_registry_tests
         tests/registry_tests.cpp
         src/registry.cpp
+        src/vehicle_condition.cpp
     )
     target_include_directories(entity_core_registry_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
