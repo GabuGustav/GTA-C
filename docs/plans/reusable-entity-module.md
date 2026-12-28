@@ -206,7 +206,8 @@ Release artifacts will be provided separately for Windows x64 and Linux x64. The
 - Keep owner_key as a persistent principal foreign key, separate from the transient player-ped entity record. Resource/authentication/database layers validate that principal.
 - Verify re-registering a removed runtime ID creates a new entity_key and increments generation.
 - Verify owner_key survives player-ped/entity removal and rejects malformed/self references.
-- Windows x64 and Linux x64 builds plus CTest passed in GitHub Actions run #30 (commit `3f8abb7`).\n- Run the expanded GTA Connected server smoke resource against the rebuilt module; this runtime check is still pending.
+- Windows x64 and Linux x64 builds plus CTest passed in GitHub Actions run #30 (commit `3f8abb7`).
+- Run the expanded GTA Connected server smoke resource against the rebuilt module; this runtime check is still pending.
 - Implement sample ingestion and validation.
 - Implement locomotion and combat state representation.
 - Implement snapshots and state transition separation.
