@@ -11,7 +11,12 @@ var baselineCount = entityCore.entity_count();
 var explicitId = 2000000000;
 var discoveredId = 2000000001;
 var resourceName = "registry_smoke_resource";
-var playerKey = "7f1d2a90-4d18-4f7d-8b4c-11a7aaf0c001";
+var playerKey = entityCore.generate_key();
+var anotherPlayerKey = entityCore.generate_key();
+verify(typeof playerKey === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(playerKey) &&
+    anotherPlayerKey !== playerKey,
+    "server-side UUIDv4 principal key generation");
 
 verify(entityCore.register_entity(explicitId, "ped", resourceName) === "registered",
     "explicit registration");
