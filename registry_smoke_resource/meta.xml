@@ -1,0 +1,9 @@
+<meta>
+    <info
+        author="GTA-C"
+        type="test"
+        version="0.1.0"
+        description="EntityCore native API registry smoke test"
+    />
+    <script src="server/registry_smoke.js" type="server" language="javascript" />
+</meta>

@@ -69,3 +69,17 @@ addNetworkHandler("lm:clear", (client) => {
 addEventHandler("OnPlayerQuit", (event, client, reason) => {
 	removeCarsOf(client);
 });
+
+function CheckModule(){
+	var moduleVersion = module.entitycore.version();
+	var apiVersion =module.entitycore.api_version();
+	var hasLoaded = module.entitycore.ready();
+	if (hasLoaded){
+	console.log("[Server] Entity Core version " + moduleVersion + " loaded successfully." + " Checking API version... " + apiVersion);
+	}
+	else{
+		console.log("[Server] Module Did Not Load");
+	}
+}
+
+CheckModule();
