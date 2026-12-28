@@ -133,7 +133,7 @@ The module should report capabilities and support graceful fallback where an opt
 The API should provide categories of operations rather than expose internal implementation details:
 
 - Module/version/capability inspection.
-- Entity registration, discovery update, lookup, and unregister.\n- Stable EntityCore primary keys and runtime-ID generations.\n- Entity-to-entity owner references using `owner_entity_key` as an in-memory foreign key, with dangling references cleared when an owner is removed.
+- Entity registration, discovery update, lookup, and unregister.\n- Stable EntityCore primary keys and runtime-ID generations.\n- Entity-to-entity owner references using `owner_key` as an in-memory foreign key, with dangling references cleared when an owner is removed.
 - Entity profile and metadata operations.
 - State category/state/transition lookup and registration.
 - State transition request and validation.
