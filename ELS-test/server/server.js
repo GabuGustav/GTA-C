@@ -5,6 +5,7 @@ let vehicleStages = {};   // { [vehicleId]: stage }
 let playerKeysByClient = {};
 let vehicleKeysByClient = {};
 let vehicleRecoveryTriggered = {};
+let expectedVehicleDestroy = {}; // element IDs destroyed by ELS lifecycle, not vehicle total-loss events
 
 const DEFAULT_SPAWN_POS = new Vec3(102.0, 850.0, 15.0);
 const DEFAULT_SKIN = 0;
@@ -51,19 +52,27 @@ discoverExistingVehicles();
 
 // Keep the registry aligned with the server's actual element lifecycle.
 addEventHandler("OnElementDestroy", function(event, element) {
-    if (!entityCoreAvailable || !element || !element.isType(ELEMENT_VEHICLE)) return;
+    if (!element || !element.isType(ELEMENT_VEHICLE)) return;
 
     let vehicleId = element.id;
-    let removed = entityCore.unregister_entity(vehicleId);
-    for (let index in playerSpawnedCars) {
-        if (playerSpawnedCars[index] === vehicleId && vehicleKeysByClient[index]) {
-            entityCore.set_vehicle_condition_status(vehicleKeysByClient[index], "total_loss");
-            console.log("[ELS Damage] Destroyed owned vehicle marked total_loss | vehicle=" + vehicleId);
+    let expected = expectedVehicleDestroy[vehicleId] === true;
+    delete expectedVehicleDestroy[vehicleId];
+
+    if (entityCoreAvailable) {
+        entityCore.unregister_entity(vehicleId);
+        if (!expected) {
+            for (let index in playerSpawnedCars) {
+                if (playerSpawnedCars[index] === vehicleId && vehicleKeysByClient[index]) {
+                    entityCore.set_vehicle_condition_status(vehicleKeysByClient[index], "total_loss");
+                    console.log("[ELS Damage] Unexpected destruction marked total_loss | vehicle=" + vehicleId);
+                }
+            }
         }
     }
 
+    delete vehicleKeysByClient[vehicleId];
     console.log("[ELS EntityCore] vehicle destroyed | vehicle=" + vehicleId +
-        " | removed_from_registry=" + removed);
+        " | expected_cleanup=" + expected);
 });
 
 
@@ -93,7 +102,10 @@ function destroyById(vehicleId) {
     if (vehicleId === undefined || vehicleId < 0) return;
     try {
         let car = getElementFromId(vehicleId);
-        if (car) destroyElement(car);
+        if (car) {
+            expectedVehicleDestroy[vehicleId] = true;
+            destroyElement(car);
+        }
     } catch (e) {
         console.log("[ELS Server] Could not remove element " + vehicleId + ": " + e);
     }
@@ -110,6 +122,7 @@ function ensureVehicleCondition(clientIndex, modelName) {
     let vehicleKey = entityCore.generate_key();
     if (!entityCore.create_vehicle_condition(vehicleKey, ownerKey, modelName)) return null;
     vehicleKeysByClient[clientIndex] = vehicleKey;
+    vehicleKeysByClient[vehicleId] = vehicleKey;
     let entity = entityCore.get_entity(vehicleId);
     if (entity && entity.entity_key) entityCore.set_entity_owner(entity.entity_key, ownerKey);
     entityCore.set_metadata(vehicleId, "els_test", "vehicle_key", vehicleKey);
@@ -119,6 +132,7 @@ function ensureVehicleCondition(clientIndex, modelName) {
 function cleanupPlayerVehicles(clientIndex) {
     destroyById(playerSpawnedCars[clientIndex]);
     delete playerSpawnedCars[clientIndex];
+    delete vehicleKeysByClient[playerSpawnedCars[clientIndex]];
     delete vehicleKeysByClient[clientIndex];
     delete vehicleRecoveryTriggered[clientIndex];
 }
@@ -162,7 +176,7 @@ function spawnPoliceCarForClient(client, modelName, clientPos, clientHeading) {
     } catch (e) {
         console.log("[ELS Server] Could not set up " + entry.model + ": " + e);
     }
-    if (typeof veh.setSyncer === "function") veh.setSyncer(client);
+    // The driver naturally becomes the syncer. Do not force a non-driver syncer.
 
     playerSpawnedCars[client.index] = veh.id;
     delete vehicleRecoveryTriggered[client.index];
@@ -188,88 +202,93 @@ function spawnPoliceCarForClient(client, modelName, clientPos, clientHeading) {
 addNetworkHandler("els:recallOwnedVehicle", function(client) {
     let vehicleId = playerSpawnedCars[client.index];
     let vehicle = vehicleId === undefined ? null : getElementFromId(vehicleId);
-    if (!vehicle || !client.player) {
-        triggerNetworkEvent("els:recallResult", client, false, "No active owned vehicle or player ped.");
+    let vehicleKey = vehicleKeysByClient[client.index];
+    if (!vehicle || !vehicleKey || !client.player || !entityCoreAvailable) {
+        triggerNetworkEvent("els:recallResult", client, false, "No active owned vehicle or condition record.");
         return;
     }
+
+    let condition = entityCore.get_vehicle_condition(vehicleKey);
+    if (!condition || condition.status === "total_loss" || condition.engine_health <= 0) {
+        if (condition && condition.status !== "total_loss") {
+            entityCore.set_vehicle_condition_status(vehicleKey, "total_loss");
+        }
+        triggerNetworkEvent("els:recallResult", client, false, "Vehicle is a total loss and cannot be recalled.");
+        return;
+    }
+
     let a = client.player.position, b = vehicle.position;
     let dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
     if (dx*dx + dy*dy + dz*dz < 10000) {
-        triggerNetworkEvent("els:recallResult", client, false, "Owned vehicle is already nearby.");
+        triggerNetworkEvent("els:recallResult", client, false, "Owned vehicle is already within 100 metres.");
         return;
     }
+
     let h = client.player.heading;
     vehicle.position = new Vec3(a.x - Math.sin(h)*5.0, a.y + Math.cos(h)*5.0, a.z + 0.5);
     vehicle.heading = h;
-    if (typeof vehicle.setSyncer === "function") vehicle.setSyncer(client);
-    console.log("[ELS Recovery] Recalled existing vehicle without repair | vehicle=" + vehicleId);
-    triggerNetworkEvent("els:recallResult", client, true, "Vehicle recalled without repair.");
+    // Moving the existing element is the entire recall operation: no fix(), health
+    // writes, replacement spawn, or syncer reassignment occurs here.
+    console.log("[ELS Recovery] Recalled existing vehicle without repair | vehicle=" +
+        vehicleId + " | engine=" + condition.engine_health);
+    triggerNetworkEvent("els:recallResult", client, true, "Existing vehicle recalled without repair.");
 });
-
 
 addNetworkHandler("els:vehicleDamageSnapshot", function(client, vehicleId, body, engine, tank, doors) {
     if (playerSpawnedCars[client.index] !== vehicleId) return;
     let vehicle = getElementFromId(vehicleId);
     let vehicleKey = vehicleKeysByClient[client.index];
     if (!vehicle || !vehicleKey || !entityCoreAvailable) return;
+
+    // Match DBRP's authority rule: only the vehicle's current syncer may report.
+    // The ownership check above additionally prevents a different player's car
+    // from being attached to this owner's condition record.
+    let syncer = vehicle.syncer;
+    if (!syncer || syncer.index !== client.index) return;
+
     let values = [body, engine, tank, doors];
     if (!values.every(function(v) { return typeof v === "number" && Number.isFinite(v); })) return;
-    if (body < 0 || body > 1000 || engine < 0 || engine > 1000 || tank < 0 || tank > 1000 || doors < 0 || doors > 6 || Math.floor(doors) !== doors) return;
+    if (body < 0 || body > 1000 || engine < -4000 || engine > 1000 ||
+        tank < -4000 || tank > 1000 || doors < 0 || doors > 6 ||
+        Math.floor(doors) !== doors) return;
+
     let previous = entityCore.get_vehicle_condition(vehicleKey);
     if (!previous || previous.status === "total_loss") return;
-    // Condition is damage-persistent: health may only decrease and damaged-door
-    // count may only increase. This prevents an ELS-side reset from being saved
-    // as a repair or from undoing a previous damage snapshot.
+
+    // Monotonic damage history: client-side resets/repairs cannot erase damage.
     body = Math.min(body, previous.body_health);
     engine = Math.min(engine, previous.engine_health);
     tank = Math.min(tank, previous.tank_health);
     doors = Math.max(doors, previous.damaged_doors);
+
     entityCore.set_vehicle_condition_value(vehicleKey, "body_health", body);
     entityCore.set_vehicle_condition_value(vehicleKey, "engine_health", engine);
     entityCore.set_vehicle_condition_value(vehicleKey, "tank_health", tank);
     entityCore.set_vehicle_condition_value(vehicleKey, "damaged_doors", doors);
+
     if (body !== previous.body_health || engine !== previous.engine_health ||
         tank !== previous.tank_health || doors !== previous.damaged_doors) {
-        console.log("[ELS Damage] Condition snapshot | vehicle=" + vehicleId +
+        console.log("[ELS Damage] Authoritative syncer snapshot | vehicle=" + vehicleId +
             " | body=" + body + " | engine=" + engine + " | tank=" + tank +
-            " | damagedDoors=" + doors + " | vehicle_key=" + vehicleKey);
+            " | damagedDoors=" + doors + " | syncer=" + client.index);
     }
+
     if (engine <= 0) {
         entityCore.set_vehicle_condition_status(vehicleKey, "total_loss");
-        console.log("[ELS Damage] Engine health zero; total loss | vehicle=" + vehicleId);
+        console.log("[ELS Damage] Engine health <= 0; total loss | vehicle=" + vehicleId);
         return;
     }
-    if (engine <= 250 && !vehicleRecoveryTriggered[client.index]) {
-        vehicleRecoveryTriggered[client.index] = true;
-        if (client.player) {
-            let p = client.player.position, h = client.player.heading;
-            vehicle.position = new Vec3(p.x - Math.sin(h)*5.0, p.y + Math.cos(h)*5.0, p.z + 0.5);
-            vehicle.heading = h;
-            if (typeof vehicle.setSyncer === "function") vehicle.setSyncer(client);
-            console.log("[ELS Recovery] Critical-damage recovery without repair | engine=" + engine + " | vehicle=" + vehicleId);
-        }
-    } else if (engine > 250) vehicleRecoveryTriggered[client.index] = false;
-});
 
-addNetworkHandler("els:recallOwnedVehicle", function(client) {
-    let id = playerSpawnedCars[client.index];
-    let vehicle = id === undefined ? null : getElementFromId(id);
-    let key = vehicleKeysByClient[client.index];
-    if (!vehicle || !key || !client.player || !entityCoreAvailable) return;
-    let condition = entityCore.get_vehicle_condition(key);
-    if (!condition || condition.status === "total_loss" || condition.engine_health <= 0) {
-        if (condition && condition.status !== "total_loss") entityCore.set_vehicle_condition_status(key, "total_loss");
-        console.log("[ELS Recovery] Recall denied: vehicle is a total loss | vehicle=" + id);
-        return;
+    if (engine <= 250 && !vehicleRecoveryTriggered[client.index] && client.player) {
+        vehicleRecoveryTriggered[client.index] = true;
+        let p = client.player.position, h = client.player.heading;
+        vehicle.position = new Vec3(p.x - Math.sin(h)*5.0, p.y + Math.cos(h)*5.0, p.z + 0.5);
+        vehicle.heading = h;
+        console.log("[ELS Recovery] Critical-damage recovery without repair | engine=" +
+            engine + " | vehicle=" + vehicleId);
+    } else if (engine > 250) {
+        vehicleRecoveryTriggered[client.index] = false;
     }
-    let a = client.player.position, b = vehicle.position;
-    let dx = a.x-b.x, dy = a.y-b.y, dz = a.z-b.z;
-    if (dx*dx+dy*dy+dz*dz < 10000) return;
-    let h = client.player.heading;
-    vehicle.position = new Vec3(a.x-Math.sin(h)*5.0, a.y+Math.cos(h)*5.0, a.z+0.5);
-    vehicle.heading = h;
-    if (typeof vehicle.setSyncer === "function") vehicle.setSyncer(client);
-    console.log("[ELS Recovery] F4 recalled existing vehicle without repair | vehicle=" + id + " | engine=" + condition.engine_health);
 });
 
 addNetworkHandler("els:spawnVehicle", function(client, modelName, clientPos, clientHeading) {
