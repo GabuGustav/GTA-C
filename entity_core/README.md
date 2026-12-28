@@ -27,7 +27,7 @@ The server resource supplies the signed 32-bit GTA Connected element ID. EntityC
 - unregister_entity_by_key(entity_key) returns a boolean.
 - has_entity(id) returns a boolean.
 - get_entity(id) returns an entity dictionary or null.
-- set_entity_owner(entity_key, owner_entity_key) returns a boolean; both keys must identify registered entities.
+- set_entity_owner(entity_key, owner_key) returns a boolean; the child entity must be registered and owner_key must be a UUID-form persistent principal key. The principal does not need a live ped record.
 - clear_entity_owner(entity_key) returns a boolean.
 - list_entities() returns entity dictionaries ordered by ID.
 - entity_count() returns the current record count.
@@ -35,7 +35,7 @@ The server resource supplies the signed 32-bit GTA Connected element ID. EntityC
 - get_metadata(id, resource_namespace, key) returns a string or null.
 - remove_metadata(id, resource_namespace, key) returns a boolean.
 
-Entity dictionaries contain entity_key, id, generation, owner_entity_key, profile, owner_resource, registration_source, and a nested metadata dictionary. An empty owner_entity_key means no registered entity owner. Removing an owner entity clears any references to it, preventing dangling in-memory foreign keys. Metadata is isolated by resource namespace so independent resources do not overwrite each other's keys.
+Entity dictionaries contain entity_key, id, generation, owner_key, profile, owner_resource, registration_source, and a nested metadata dictionary. An empty owner_key means no owner is assigned. owner_key is a persistent principal key (normally supplied by the authentication/player-identity resource), not the transient player-ped entity key; it is intentionally retained when a player ped is destroyed or disconnected. The resource/database layer is responsible for validating that the principal exists. Metadata is isolated by resource namespace so independent resources do not overwrite each other's keys.
 
 Input limits: profile names up to 64 bytes; resource/metadata namespaces and keys up to 128 bytes; metadata values up to 2048 bytes. Empty profiles, resource names, namespaces, and keys are rejected. Entity ID zero is not specially reserved by the registry. IDs are currently accepted as signed 32-bit integer values; this range still needs confirmation against the target server's element IDs.
 
