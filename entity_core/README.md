@@ -9,10 +9,11 @@ A reusable GTA Connected server native module for entity registration, metadata,
 - module.entitycore.version()
 - module.entitycore.api_version()
 - module.entitycore.ready()
+- module.entitycore.generate_key() returns a new UUIDv4 string for trusted server-side resources to use as a persistent principal key.
 
 ## Entity registry API
 
-The server resource supplies the signed 32-bit GTA Connected element ID. EntityCore treats that as a runtime lookup handle, not the entity primary key. Each registration also receives a UUIDv4 `entity_key` and a per-runtime-ID `generation`. The pair `(id, generation)` distinguishes lifetimes if a runtime ID is reused; `entity_key` is the opaque primary key intended for references and future database persistence. The module stores identity and metadata; it does not dereference GTA Connected elements or enumerate the server world itself.
+The server resource supplies the signed 32-bit GTA Connected element ID. EntityCore treats that as a runtime lookup handle, not the entity primary key. Each registration also receives a UUIDv4 `entity_key` and a per-runtime-ID `generation`. The pair `(id, generation)` distinguishes lifetimes if a runtime ID is reused; `entity_key` is the opaque primary key intended for references and future database persistence. The module stores identity and metadata; it does not dereference GTA Connected elements or enumerate the server world itself. `generate_key()` exposes the same UUIDv4 generator for server-side resources that need a persistent principal key; it does not persist that key or authenticate the client.
 
 - register_entity(id, profile, owner_resource)
   - Explicitly registers a resource-created entity.
