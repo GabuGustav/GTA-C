@@ -49,7 +49,7 @@ CMake builds entity_core_registry_tests when BUILD_TESTING is enabled (enabled b
 
     ctest --test-dir entity_core/build/windows-x64 -C Release --output-on-failure
 
-The test covers explicit registration, duplicate handling, discovery updates, protection of explicit records, metadata namespace isolation, deterministic snapshots, and unregister/clear lifecycle.
+The test covers explicit registration, duplicate handling, discovery updates, protection of explicit records, UUID primary-key lookup, runtime-ID generation increments after reuse, persistent owner-key references, metadata namespace isolation, deterministic snapshots, and unregister/clear lifecycle.
 
 ### GTA Connected server API smoke resource
 
@@ -61,7 +61,7 @@ Copy that folder into the server's resources directory, then start the resource 
 
     [EntityCore Registry Test] All registry API checks passed.
 
-The resource must run against the newly built EntityCore DLL. Stop the server before replacing the DLL, then restart the server and start the smoke resource.
+The expanded resource also verifies UUID keys, generation values, primary-key lookup/removal, and owner-key assignment. The resource must run against the newly built EntityCore DLL. Stop the server before replacing the DLL, then restart the server and start the smoke resource.
 
 ## Build
 
