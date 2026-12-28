@@ -228,6 +228,12 @@ addNetworkHandler("els:vehicleDamageSnapshot", function(client, vehicleId, body,
     entityCore.set_vehicle_condition_value(vehicleKey, "engine_health", engine);
     entityCore.set_vehicle_condition_value(vehicleKey, "tank_health", tank);
     entityCore.set_vehicle_condition_value(vehicleKey, "damaged_doors", doors);
+    if (body !== previous.body_health || engine !== previous.engine_health ||
+        tank !== previous.tank_health || doors !== previous.damaged_doors) {
+        console.log("[ELS Damage] Condition snapshot | vehicle=" + vehicleId +
+            " | body=" + body + " | engine=" + engine + " | tank=" + tank +
+            " | damagedDoors=" + doors + " | vehicle_key=" + vehicleKey);
+    }
     if (engine <= 0) {
         entityCore.set_vehicle_condition_status(vehicleKey, "total_loss");
         console.log("[ELS Damage] Engine health zero; total loss | vehicle=" + vehicleId);
