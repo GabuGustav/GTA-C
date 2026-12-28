@@ -61,14 +61,16 @@ Every one of these files must be a `<file type="client">` in meta.xml.
 - Local native blips are removed when replaced by the next owned vehicle and when ELS-test stops, using the documented GTA IV native `natives.removeBlip(handle)`.
 - This avoids network replication of Blip elements entirely. Runtime verification of local native creation is pending.
 
-## Vehicle damage protection (initial integration)
-- Added `client/damage.js`, adapted from the public DBRP sirens damage guard.
-- Uses the same documented GTA IV natives used by DBRP: `getCarHealth`, `getEngineHealth`, `getPetrolTankHealth`, their corresponding setters, and `isCarDoorDamaged`.
-- Checks damage immediately before enabling real vehicle extras. If damage is detected, real extras stay off; existing script-rendered coronas/lights continue to operate.
-- If enabling an extra unexpectedly increases body/engine/tank health, the pre-toggle values are restored.
-- `/elsdamagemock` simulates an extra activation resetting all three health values and verifies that the original damaged values are restored.
-- Dent deformation sampling is intentionally not enabled yet: the current ELS vehicle catalogue has no verified per-model dent-point definitions. This prevents guessed sampling coordinates.
-- This is a protection/capture foundation. Persistent vehicle condition and recall integration follow the EntityCore vehicle-condition API branch and require the new module build.
+## Vehicle damage protection (DBRP workaround integration)
+- The DBRP workaround has two distinct parts: protect health around extra toggles, and make the current vehicle syncer authoritative for damage state.
+- ELS samples body, engine, petrol-tank health and damaged-door count from the current vehicle syncer. The server independently verifies `vehicle.syncer.index === client.index` before accepting a report.
+- Engine and tank health retain GTA IV's native range (-4000 through 1000); engine health at or below zero is treated as total loss.
+- Authoritative snapshots are stored in EntityCore and broadcast to clients. Non-syncer clients apply body/engine/tank health to their local vehicle copy, following DBRP's custom-sync model.
+- Initial damage detection starts all three health baselines at 1000, so engine-only or tank-only damage present before the first sample is detected.
+- Real vehicle extras are never toggled by ELS-test. The `/elsextras` command reports that the operation is disabled; scripted coronas and lights continue to render. This avoids relying on incomplete dent detection.
+- The health snapshot/restore guard remains available for mock verification, but ELS does not rely on enabling real extras in normal operation.
+- Dent deformation cannot be restored or synchronized by the current verified API path. Damaged-door count is recorded, but individual door restoration is not claimed.
+- `/elsdamagemock` verifies that a simulated extra activation cannot erase body/engine/tank damage. Automated tests also cover initial engine-only, tank-only, body and door damage.
 
 ## Vehicle condition and recovery integration
 - ELS-test creates a stable EntityCore vehicle-condition record using the owner's persistent player key and a generated vehicle key. The key is separate from the live GTA element ID.
