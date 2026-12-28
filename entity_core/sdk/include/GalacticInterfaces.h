@@ -1,6 +1,7 @@
 #pragma once
 
 #include <inttypes.h>
+#include <stddef.h>
 #include "GalacticUUID.h"
 #include "GalacticResult.h"
 
