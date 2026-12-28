@@ -1,5 +1,6 @@
 #include "module.h"
 #include "registry.h"
+#include "vehicle_condition.h"
 #include <string>
 #include <vector>
 
@@ -170,6 +171,30 @@ bool RemoveMetadata(Galactic3D::Interfaces::INativeState* pState,int32_t argc,vo
     SDK::BooleanValue result(Registry().RemoveMetadata(id,ns,key)); state.Return(result); return true;
     SDK_ENDTRY;
 }
+bool CreateVehicleCondition(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
+ SDK_TRY; if(!CheckArgumentCount(pState,argc,3,"create_vehicle_condition"))return false;
+ SDK::State s(pState);size_t n=0;const char*p=s.CheckString(0,&n);std::string k(p,n);p=s.CheckString(1,&n);std::string o(p,n);p=s.CheckString(2,&n);std::string m(p,n);
+ SDK::BooleanValue r(VehicleConditions().Create(k,o,m));s.Return(r);return true; SDK_ENDTRY;
+}
+bool SetVehicleConditionValue(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
+ SDK_TRY;if(!CheckArgumentCount(pState,argc,3,"set_vehicle_condition_value"))return false;
+ SDK::State s(pState);size_t n=0;const char*p=s.CheckString(0,&n);std::string k(p,n);p=s.CheckString(1,&n);std::string f(p,n);double v=0;s.CheckNumber(2,v);
+ SDK::BooleanValue r(VehicleConditions().SetValue(k,f,v));s.Return(r);return true;SDK_ENDTRY;
+}
+bool SetVehicleConditionStatus(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
+ SDK_TRY;if(!CheckArgumentCount(pState,argc,2,"set_vehicle_condition_status"))return false;
+ SDK::State s(pState);size_t n=0;const char*p=s.CheckString(0,&n);std::string k(p,n);p=s.CheckString(1,&n);std::string v(p,n);
+ SDK::BooleanValue r(VehicleConditions().SetStatus(k,v));s.Return(r);return true;SDK_ENDTRY;
+}
+bool GetVehicleCondition(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
+ SDK_TRY;if(!CheckArgumentCount(pState,argc,1,"get_vehicle_condition"))return false;
+ SDK::State s(pState);size_t n=0;const char*p=s.CheckString(0,&n);std::string k(p,n);VehicleConditionRecord r;
+ if(!VehicleConditions().Get(k,r)){SDK::NullValue v;s.Return(v);return true;}
+ SDK::DictionaryValue d;SDK::StringValue vk(r.vehicleKey.c_str()),ok(r.ownerKey.c_str()),m(r.model.c_str()),st(r.status.c_str());
+ d.Set("vehicle_key",vk);d.Set("owner_key",ok);d.Set("model",m);d.Set("status",st);
+ for(const auto& x:r.values){SDK::NumberValue v(x.second);d.Set(x.first.c_str(),v);}s.Return(d);return true;SDK_ENDTRY;
+}
+
 }
 void RegisterApi() {
     SDK::RegisterFunction("version",Version);
@@ -190,6 +215,10 @@ void RegisterApi() {
     SDK::RegisterFunction("set_metadata",SetMetadata);
     SDK::RegisterFunction("get_metadata",GetMetadata);
     SDK::RegisterFunction("remove_metadata",RemoveMetadata);
+    SDK::RegisterFunction("create_vehicle_condition",CreateVehicleCondition);
+    SDK::RegisterFunction("set_vehicle_condition_value",SetVehicleConditionValue);
+    SDK::RegisterFunction("set_vehicle_condition_status",SetVehicleConditionStatus);
+    SDK::RegisterFunction("get_vehicle_condition",GetVehicleCondition);
 }
-void UnregisterApi() { Registry().Clear(); }
+void UnregisterApi() { Registry().Clear(); VehicleConditions().Clear(); }
 }
