@@ -6,6 +6,8 @@ const vm = require("node:vm");
 const context = {
     console,
     addCommandHandler: function () {},
+    addNetworkHandler: function () {},
+    getElementFromId: function () { return null; },
     setInterval: function () {},
     triggerNetworkEvent: function () {},
     localPlayer: null,
@@ -34,6 +36,14 @@ context.natives.getPetrolTankHealth = v => v.tank;
 context.natives.isCarDoorDamaged = (v, door) => !!v.damagedDoors[door];
 assert.equal(context.ELS_DAMAGE.isDamaged({ key: "mock-damaged", handle: damagedVehicle }), true,
     "health loss must block real-vehicle extra activation");
+
+const engineOnlyVehicle = { body: 1000, engine: 700, tank: 1000, damagedDoors: {} };
+assert.equal(context.ELS_DAMAGE.isDamaged({ key: "mock-engine-only", handle: engineOnlyVehicle }), true,
+    "engine damage present on first observation must be detected");
+
+const tankOnlyVehicle = { body: 1000, engine: 1000, tank: 650, damagedDoors: {} };
+assert.equal(context.ELS_DAMAGE.isDamaged({ key: "mock-tank-only", handle: tankOnlyVehicle }), true,
+    "tank damage present on first observation must be detected");
 
 const doorDamagedVehicle = { body: 1000, engine: 1000, tank: 1000, damagedDoors: { 2: true } };
 assert.equal(context.ELS_DAMAGE.isDamaged({ key: "mock-door-damaged", handle: doorDamagedVehicle }), true,
