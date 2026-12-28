@@ -17,6 +17,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(entity_core SHARED
     src/main.cpp
     src/api.cpp
+    src/registry.cpp
 )
 
 target_include_directories(entity_core PRIVATE
@@ -46,6 +47,23 @@ else()
         SUFFIX ".so"
         POSITION_INDEPENDENT_CODE ON
     )
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(entity_core_registry_tests
+        tests/registry_tests.cpp
+        src/registry.cpp
+    )
+    target_include_directories(entity_core_registry_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+    )
+    if(MSVC)
+        target_compile_options(entity_core_registry_tests PRIVATE /W4 /EHsc)
+    else()
+        target_compile_options(entity_core_registry_tests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME entity_core_registry_tests COMMAND entity_core_registry_tests)
 endif()
 
 install(TARGETS entity_core

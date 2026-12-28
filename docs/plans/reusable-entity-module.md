@@ -1,6 +1,6 @@
 # Reusable Entity Module — Architecture and Implementation Plan
 
-Status: initial architecture; implementation has not started.
+Status: M1 bootstrap loaded and API-called successfully on the user's GTA Connected server; M2 entity registry implementation is in progress.
 Working branch: `feature/reusable-entity-module`
 Base branch: `modules`
 
@@ -173,18 +173,23 @@ Release artifacts will be provided separately for Windows x64 and Linux x64. The
 - Verify server-side script namespace and argument/return behavior.
 - Establish x64 Windows and Linux toolchains.
 
-### M1 — Minimal module skeleton
+### M1 — Minimal module skeleton (verified by user)
 - Register and unregister cleanly.
 - Expose namespace and version/capability functions.
-- Log lifecycle events without unsafe assumptions about working directory.
 - Build Windows x64.
-- Load on the user's 1.7.3 server and call functions from a test resource.
+- Load on the user's GTA Connected server and call functions from a test resource.
+- User-provided server log confirms module registration, version 0.1.0-dev, API version 1, and successful resource startup.
 
-### M2 — Core registry and state definitions
+### M2 — Entity registry (implementation in progress)
 - Register/unregister synthetic entity identities.
-- Query profiles, categories, states, and transitions.
-- Define resource extensions with duplicate detection.
-- Unit-test lifecycle, identity reuse, and invalid inputs.
+- Distinguish resource-owned registration from discovery-owned records.
+- Prevent discovery from overwriting explicit registrations.
+- Query records and deterministic snapshots.
+- Attach namespaced resource metadata.
+- Unit-test lifecycle, duplicate registration, discovery updates, invalid input, and metadata isolation.
+- Build and run tests on Windows x64.
+- Add a server resource smoke test that calls the public API with synthetic IDs.
+- Only after the synthetic API passes should a resource integrate real getElementsByType discovery and element-destruction cleanup.
 
 ### M3 — On-foot state processing
 - Implement sample ingestion and validation.
