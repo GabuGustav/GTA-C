@@ -1,0 +1,216 @@
+# Reusable Entity Module — Architecture and Implementation Plan
+
+Status: initial architecture; implementation has not started.
+Working branch: `feature/reusable-entity-module`
+Base branch: `modules`
+
+## 1. Purpose
+
+Build a reusable GTA Connected **server native module** that provides shared entity-state and synchronization functionality to independent resources.
+
+The module must not depend on CustomSync, Liberty Network, ELS-test, or any particular gamemode. Resources consume the module's public API independently.
+
+The final product/module name and namespace are intentionally not frozen yet.
+
+## 2. Runtime boundary
+
+GTA Connected modules are server-side only. The server does not distribute or load modules on clients. The module's functions are exposed to server scripts through `module.<namespace>.<function>()`.
+
+Therefore the architecture has three cooperating layers:
+
+1. **Client resource script**
+   - Reads local player/ped/vehicle state using verified client-side GTAC functions and GTA IV natives.
+   - Applies authoritative state received from the server using verified client-side APIs.
+   - Sends samples and input/action reports through resource network events.
+2. **Server resource script**
+   - Owns network transport and client communication.
+   - Discovers/enumerates GTAC entities using verified server scripting APIs.
+   - Applies resource-specific rules and permissions.
+   - Feeds samples and entity lifecycle information into the module.
+   - Sends module-approved updates to relevant clients.
+3. **Native module**
+   - Owns reusable entity records, metadata, profiles, state definitions, state transitions, validation, authority policy, snapshot processing, interest calculations, and synchronization decisions.
+   - Exposes script-callable functions and query APIs.
+   - Does not own the client/server network transport.
+
+The module cannot directly inspect a remote client's live locomotion, aim, or weapon action. Such information must arrive from the client through the server resource. The module processes and validates the supplied information.
+
+## 3. SDK constraints discovered
+
+The official GalacticC SDK exposes module registration and scripting integration (namespaces, functions, properties, classes, and argument values).
+
+The inspected SDK interface headers expose module/scripting/argument interfaces, but no documented GTA entity enumeration API or recurring module tick callback. Consequently:
+
+- Do not assume the module can independently enumerate live peds or vehicles.
+- Do not assume the module receives automatic per-frame callbacks.
+- The server resource should drive discovery and periodic processing by calling module APIs on its own verified timer/event schedule.
+- If later SDK inspection reveals supported host callbacks or entity interfaces, document and test them before adopting them.
+
+## 4. Entity lifecycle and discovery
+
+Support two registration paths:
+
+### Explicit registration
+A resource that creates an entity calls the module to register it, supplying the entity's stable server-side identity, entity profile, owner/authority context, and resource metadata.
+
+### Script-driven discovery
+A server resource periodically enumerates entities through documented GTAC server APIs and submits newly discovered or changed entities to the module. This is the intended route for ambient traffic, pedestrians, and vehicles created outside a specific resource.
+
+The module maintains the registry and deduplicates registrations. Entity identity must be based on a verified stable GTAC identity, not a raw C++ pointer or an assumed ID format. Identity lifetime, reuse, resource ownership, dimension, and destruction handling require API verification before implementation.
+
+## 5. State model
+
+Built-in state categories are provided by the module. Resources may:
+
+- Query existing categories, states, and transitions before defining anything.
+- Add states/substates to an existing category.
+- Define a new category/state/transition only when no suitable existing definition exists.
+- Attach resource-owned metadata without changing the meaning of built-in states.
+
+The state model distinguishes:
+- **Discrete state transitions:** e.g. entering a crouch, aiming, firing, reloading, entering a vehicle, or changing a life/combat state.
+- **Continuous snapshots:** e.g. position, rotation, velocity, and other changing numeric values.
+
+A transition does not replace continuous snapshot updates.
+
+State names are module-defined semantic identifiers, not claims that GTA IV has matching native enums.
+
+## 6. Initial profiles and delivery order
+
+Architecture should permit all planned entity profiles, but implementation and runtime verification proceed in this order:
+
+1. **On-foot peds and players**
+   - Locomotion: idle, walk, run/sprint, crouch and other verified/needed movement modes.
+   - Combat: weapon/aim state, firing/action reports, and relevant combat transitions.
+   - Position/rotation/velocity snapshots.
+2. **Players in cars**
+   - Vehicle movement and occupant relationship.
+   - Passenger/driver shooting actions where supported.
+3. Motorcycles.
+4. Boats.
+5. Helicopters.
+6. Aircraft/addon aircraft profiles.
+
+For combat, distinguish client-reported actions (aim/fire) from server-authoritative outcomes (hit/damage). Do not accept a client report as proof that damage occurred.
+
+Traffic peds and vehicles are included in the entity model. Their discovery is driven by the server resource; interest management determines which clients need their updates.
+
+## 7. Synchronization responsibilities
+
+The module should contain the majority of reusable synchronization logic:
+
+- Entity registry and lifecycle state.
+- Profiles and capability metadata.
+- State/category/transition registry.
+- Transition validation.
+- Authority and ownership policy.
+- Snapshot validation and normalization.
+- Sequence/freshness/replay checks.
+- Interest calculations and recipient decisions.
+- Update prioritization and snapshot selection.
+- Diagnostics and capability reporting.
+
+The resource retains:
+- Network event registration and transport.
+- Client-side sampling and state application.
+- Resource-specific permissions and gameplay rules.
+- Entity creation/destruction where owned by that resource.
+- Scheduling calls into the module until a supported module callback is proven.
+
+The module should report capabilities and support graceful fallback where an optional internal synchronization capability is unavailable. The public API should not silently claim a native feature is active when it is not.
+
+## 8. Security and authority
+
+- Server-side authority is the default.
+- Authority may be delegated under explicit module policy.
+- Entity assignment/metadata ownership and synchronization authority are separate concepts.
+- Client samples are untrusted input.
+- Validate entity existence/lifetime, sender identity, authority, sequence/freshness, value ranges, and allowed transitions.
+- Resource-defined states must not bypass module validation or authority checks.
+
+## 9. Public API design goals
+
+The API should provide categories of operations rather than expose internal implementation details:
+
+- Module/version/capability inspection.
+- Entity registration, discovery update, lookup, and unregister.
+- Entity profile and metadata operations.
+- State category/state/transition lookup and registration.
+- State transition request and validation.
+- Snapshot submission, validation, and retrieval.
+- Authority assignment/query/delegation.
+- Interest/recipient calculation.
+- Diagnostics and counters.
+
+Exact function names, signatures, argument types, return contracts, namespace, and compatibility guarantees will be specified only after verifying the SDK's argument semantics and the GTAC server scripting environment. Avoid committing an unverified API surface prematurely.
+
+## 10. Build and release targets
+
+- Server module only; no client module.
+- 64-bit architecture only.
+- Windows server build: `.dll`.
+- Linux server build: `.so`.
+- CMake build system.
+- Windows x64 is the first build target.
+- Linux x64 is a separate build target, using WSL/toolchain validation before release.
+- Initial runtime target: GTA Connected server 1.7.3.
+- Initial game target: base GTA IV, then TLAD, then TBOGT.
+
+The existing auth module is a useful in-repository reference for GalacticC registration and CMake structure, but it is not a synchronization implementation and its Windows-specific dependencies/build flags must not be copied blindly.
+
+## 11. Installation
+
+The official GTA Connected module documentation states that modules are placed in the server's module directory and declared under the `<modules>` section of `server.xml`. The `<module>` element uses a `src` attribute for the module directory path. The exact path/name convention will be verified against the 1.7.3 server package before writing final installation instructions.
+
+Release artifacts will be provided separately for Windows x64 and Linux x64. The release will include installation instructions, required runtime dependencies, supported server version, API version, and a minimal resource-side smoke test.
+
+## 12. Milestones and acceptance gates
+
+### M0 — SDK and host contract
+- Verify the current official SDK headers and helper implementation.
+- Compare the SDK bundled in the repository with the official SDK.
+- Verify module loading declaration/path against the user's 1.7.3 server package.
+- Verify server-side script namespace and argument/return behavior.
+- Establish x64 Windows and Linux toolchains.
+
+### M1 — Minimal module skeleton
+- Register and unregister cleanly.
+- Expose namespace and version/capability functions.
+- Log lifecycle events without unsafe assumptions about working directory.
+- Build Windows x64.
+- Load on the user's 1.7.3 server and call functions from a test resource.
+
+### M2 — Core registry and state definitions
+- Register/unregister synthetic entity identities.
+- Query profiles, categories, states, and transitions.
+- Define resource extensions with duplicate detection.
+- Unit-test lifecycle, identity reuse, and invalid inputs.
+
+### M3 — On-foot state processing
+- Implement sample ingestion and validation.
+- Implement locomotion and combat state representation.
+- Implement snapshots and state transition separation.
+- Verify the server resource can submit and retrieve test data.
+
+### M4 — Authority, interest, and traffic
+- Implement server-authoritative policies, delegation, recipient decisions, and diagnostics.
+- Integrate script-driven discovery for ambient peds/vehicles.
+- Verify traffic entity lifecycle and nearby-recipient selection.
+
+### M5+ — Vehicle profiles
+- Cars, motorcycles, boats, helicopters, then addon aircraft.
+
+### Release gate
+No release is considered complete until Windows x64 and Linux x64 builds are produced, load-tested on their corresponding 1.7.3 server platforms, and the public API smoke tests pass. Base GTA IV is verified before TLAD and TBOGT compatibility work.
+
+## 13. Open verification items
+
+- Exact server 1.7.3 module `src` path convention and XML shape.
+- Current SDK ABI/version compatibility with server 1.7.3.
+- Exact script argument types, object/array marshalling, and callback error behavior.
+- Stable GTAC element identity and lifecycle semantics for peds/vehicles.
+- Exact server APIs available to enumerate ambient peds and vehicles.
+- Exact client APIs/natives for sampling and applying each on-foot locomotion/combat state.
+- Whether any supported server callback can replace resource-driven scheduling.
+- Cross-platform SDK/compiler/runtime dependencies and Linux ABI.
+- Final module product name and namespace.
