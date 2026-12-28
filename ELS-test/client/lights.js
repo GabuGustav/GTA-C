@@ -2,7 +2,9 @@
 
 // Switching the car's "extras" repairs the car (tested), so it is off by default.
 // /elsextras turns it on.
-let useExtras = false;
+// Real-vehicle extras are intentionally never toggled: GTA IV can reset dents/health.
+// Script-rendered ELS lights below remain active without touching vehicle extras.
+const useExtras = false;
 let extraFailed = false;
 let patternTick = 0;
 let lastExtraState = {};  // { [targetKey]: { [extra]: boolean } }
@@ -104,8 +106,6 @@ addEventHandler("OnProcess", function(event, deltaTime) {
 });
 
 addCommandHandler("elsextras", function() {
-    useExtras = !useExtras;
-    lastExtraState = {};
-    console.log("[ELS] Car extras: " + (useExtras ? "ON" : "OFF"));
-    message("[ELS] Car extras: " + (useExtras ? "ON" : "OFF"), toColour(0, 200, 255, 255));
+    console.log("[ELS] Real vehicle extras are disabled to protect damage state; scripted ELS lights remain active.");
+    message("[ELS] Vehicle extras disabled; scripted lights remain active.", toColour(0, 200, 255, 255));
 });

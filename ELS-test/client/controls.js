@@ -23,3 +23,8 @@ bindKey(SDLK_F4, KEYSTATE_DOWN, function () {
     triggerNetworkEvent("els:recallOwnedVehicle");
     message("[ELS] Vehicle recall requested.", toColour(0, 200, 255, 255));
 });
+
+addNetworkHandler("els:recallResult", function(success, resultMessage) {
+    let colour = success ? toColour(0, 200, 255, 255) : toColour(255, 90, 90, 255);
+    message("[ELS] " + resultMessage, colour);
+});
