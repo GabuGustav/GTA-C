@@ -180,3 +180,121 @@ addEventHandler("OnResourceStop", function(event, resource) {
     for (let index in playerSpawnedCars) destroyById(playerSpawnedCars[index]);
     playerSpawnedCars = {};
 });
+
+
+// -----------------------------------------------------------------------------
+// Account-free identity storage probe (diagnostic; not production authentication)
+// -----------------------------------------------------------------------------
+
+const IDENTITY_PROBE_STORE_PATH = "server/identity_storage_probe.json";
+let identityProbeStore = {
+    schemaVersion: 1,
+    nextPlayerNumber: 1,
+    players: {}
+};
+let identityProbeStoreReady = false;
+
+function loadIdentityProbeStore() {
+    const storedText = loadTextFile(IDENTITY_PROBE_STORE_PATH);
+
+    if (storedText === null) {
+        saveTextFile(IDENTITY_PROBE_STORE_PATH, JSON.stringify(identityProbeStore, null, 2));
+        const verification = loadTextFile(IDENTITY_PROBE_STORE_PATH);
+        if (verification === null) {
+            console.log("[ELS Identity Probe] SERVER STORE CREATE/READBACK FAILED.");
+            return;
+        }
+        try {
+            const parsed = JSON.parse(verification);
+            if (parsed.schemaVersion !== 1 || !parsed.players) throw new Error("invalid store shape");
+            identityProbeStore = parsed;
+            identityProbeStoreReady = true;
+            console.log("[ELS Identity Probe] Created private server store | path=" +
+                IDENTITY_PROBE_STORE_PATH);
+        } catch (error) {
+            console.log("[ELS Identity Probe] SERVER STORE VERIFICATION FAILED: " + error);
+        }
+        return;
+    }
+
+    try {
+        const parsed = JSON.parse(storedText);
+        if (!parsed || parsed.schemaVersion !== 1 ||
+            !Number.isInteger(parsed.nextPlayerNumber) ||
+            parsed.nextPlayerNumber < 1 ||
+            !parsed.players || typeof parsed.players !== "object") {
+            throw new Error("invalid store shape");
+        }
+        identityProbeStore = parsed;
+        identityProbeStoreReady = true;
+        console.log("[ELS Identity Probe] Loaded private server store | records=" +
+            Object.keys(identityProbeStore.players).length);
+    } catch (error) {
+        console.log("[ELS Identity Probe] SERVER STORE INVALID; mapping disabled: " + error);
+    }
+}
+
+function persistIdentityProbeStore() {
+    const serialized = JSON.stringify(identityProbeStore, null, 2);
+    saveTextFile(IDENTITY_PROBE_STORE_PATH, serialized);
+
+    const verification = loadTextFile(IDENTITY_PROBE_STORE_PATH);
+    if (verification === null) return false;
+
+    try {
+        const parsed = JSON.parse(verification);
+        return parsed.schemaVersion === 1 &&
+            parsed.nextPlayerNumber === identityProbeStore.nextPlayerNumber &&
+            Object.keys(parsed.players).length === Object.keys(identityProbeStore.players).length;
+    } catch (error) {
+        console.log("[ELS Identity Probe] SERVER STORE READBACK ERROR: " + error);
+        return false;
+    }
+}
+
+function getOrCreateProbePlayerKey(installationToken) {
+    if (!identityProbeStoreReady) return null;
+
+    if (Object.prototype.hasOwnProperty.call(identityProbeStore.players, installationToken)) {
+        return { playerKey: identityProbeStore.players[installationToken], isNew: false };
+    }
+
+    const playerKey = "rp-player-" +
+        String(identityProbeStore.nextPlayerNumber).padStart(6, "0");
+
+    identityProbeStore.players[installationToken] = playerKey;
+    identityProbeStore.nextPlayerNumber++;
+
+    if (!persistIdentityProbeStore()) {
+        delete identityProbeStore.players[installationToken];
+        identityProbeStore.nextPlayerNumber--;
+        console.log("[ELS Identity Probe] Could not persist new mapping; refusing to issue key.");
+        return null;
+    }
+
+    return { playerKey: playerKey, isNew: true };
+}
+
+loadIdentityProbeStore();
+
+addNetworkHandler("els:identityStorageProbe", function(client, installationToken) {
+    if (typeof installationToken !== "string" ||
+        !/^[a-z0-9-]{16,96}$/i.test(installationToken)) {
+        console.log("[ELS Identity Probe] Rejected malformed token from " + client.name);
+        return;
+    }
+
+    const mapping = getOrCreateProbePlayerKey(installationToken);
+    if (!mapping) {
+        console.log("[ELS Identity Probe] No mapping issued to " + client.name);
+        return;
+    }
+
+    console.log("[ELS Identity Probe] " + client.name +
+        " | connection_index=" + client.index +
+        " | player_key=" + mapping.playerKey +
+        " | newly_created=" + mapping.isNew);
+
+    triggerNetworkEvent("els:identityStorageProbeResult", client,
+        mapping.playerKey, mapping.isNew);
+});
