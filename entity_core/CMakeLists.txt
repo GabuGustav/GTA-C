@@ -32,7 +32,7 @@ target_compile_definitions(entity_core PRIVATE
 
 if(MSVC)
     target_compile_options(entity_core PRIVATE /W4 /EHsc)
-    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
+    set_property(TARGET entity_core PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
     set_target_properties(entity_core PROPERTIES
         PREFIX ""
         OUTPUT_NAME "entity_core"
