@@ -8,6 +8,10 @@
 using namespace EntityCore;
 int main() {
     EntityRegistry r; EntityRecord record; std::string value;
+    const std::string generatedKeyA=EntityRegistry::GenerateKey();
+    const std::string generatedKeyB=EntityRegistry::GenerateKey();
+    CHECK(generatedKeyA.size()==36 && generatedKeyA.find('-')!=std::string::npos);
+    CHECK(generatedKeyA!=generatedKeyB);
     CHECK(r.RegisterExplicit(42,"ped","test_resource")==RegistrationResult::Registered);
     CHECK(r.Count()==1);
     const std::string firstKey = [&r]() { EntityRecord e; r.Get(42,e); return e.entityKey; }();
