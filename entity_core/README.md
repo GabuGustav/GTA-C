@@ -2,7 +2,7 @@
 
 A reusable GTA Connected server native module for entity registration, metadata, state management, and synchronization logic.
 
-**Current status:** M1 and M2 have been verified by the user on GTA Connected 1.7.3. M3 is underway; its first increment adds durable entity keys, runtime generations, and entity-owner references. The new identity increment still needs a Windows build, CTest run, and server smoke test.
+**Current status:** M1 and M2 have been verified by the user on GTA Connected 1.7.3. M3 is underway; its first increment adds UUID primary keys, runtime generations, and persistent player/principal owner-key references. The new identity increment still needs a Windows build, CTest run, and server smoke test.
 
 ## Bootstrap API
 
@@ -16,11 +16,11 @@ The server resource supplies the signed 32-bit GTA Connected element ID. EntityC
 
 - register_entity(id, profile, owner_resource)
   - Explicitly registers a resource-created entity.
-  - Returns "registered", "already_registered", or "invalid_input".
+  - Returns "registered", "already_registered", "invalid_input", or "generation_exhausted".
   - Duplicate explicit registration does not overwrite the original record.
 - discover_entity(id, profile)
   - Adds or refreshes a record discovered by a server resource's documented element enumeration.
-  - Returns "registered", "updated", "unchanged", "protected_by_explicit_registration", or "invalid_input".
+  - Returns "registered", "updated", "unchanged", "protected_by_explicit_registration", "invalid_input", or "generation_exhausted".
   - Discovery never overwrites an explicitly registered record.
 - unregister_entity(id) returns a boolean.
 - get_entity_by_key(entity_key) returns an entity dictionary or null.
