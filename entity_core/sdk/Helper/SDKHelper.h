@@ -125,6 +125,7 @@ inline void* RegisterModule(void*, Galactic3D::Interfaces::IModuleInterface* pMo
 	}
 
 	delete pModule;
+	g_pModule = nullptr;
 
 	return nullptr;
 }
