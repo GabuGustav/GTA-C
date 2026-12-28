@@ -2,7 +2,7 @@
 
 A reusable GTA Connected server native module for entity registration, metadata, state management, and synchronization logic.
 
-**Current status:** the bootstrap has been loaded successfully by the user's GTA Connected server. The first entity-registry implementation is present in source, but still requires a Windows build, CTest run, and server-side API smoke test before M2 is verified.
+**Current status:** the bootstrap has been loaded successfully by the user's GTA Connected server. The first entity-registry implementation and two test layers are present in source. M2 is not verified until the user builds the DLL, runs CTest, and runs the server resource smoke test.
 
 ## Bootstrap API
 
@@ -33,9 +33,31 @@ All entity identities are unsigned 32-bit IDs supplied by the server resource. T
 
 Entity dictionaries contain id, profile, owner_resource, registration_source, and a nested metadata dictionary. Metadata is isolated by resource namespace so independent resources do not overwrite each other's keys.
 
-Input limits: profile names up to 64 bytes; resource/metadata namespaces and keys up to 128 bytes; metadata values up to 2048 bytes. Empty profiles, resource names, namespaces, and keys are rejected. Entity ID zero is not specially reserved by the registry.
+Input limits: profile names up to 64 bytes; resource/metadata namespaces and keys up to 128 bytes; metadata values up to 2048 bytes. Empty profiles, resource names, namespaces, and keys are rejected. Entity ID zero is not specially reserved by the registry. IDs are currently accepted as unsigned 32-bit values; this range still needs confirmation against the target server's element IDs.
 
 The module cannot infer which resource made a native-module call. The server resource must enforce resource-specific authorization before calling unregister or metadata functions. Discovery and destruction scanning also remain the responsibility of the server resource.
+
+## Tests
+
+### Native registry unit test
+
+CMake builds entity_core_registry_tests when BUILD_TESTING is enabled (enabled by default through CTest). Run:
+
+    ctest --test-dir entity_core/build/windows-x64 -C Release --output-on-failure
+
+The test covers explicit registration, duplicate handling, discovery updates, protection of explicit records, metadata namespace isolation, deterministic snapshots, and unregister/clear lifecycle.
+
+### GTA Connected server API smoke resource
+
+The resource is in:
+
+    entity_core/tests/registry_smoke_resource/
+
+Copy that folder into the server's resources directory, then start the resource named entity_core_registry_smoke from the server console. It exercises the exported native functions with synthetic IDs only; it does not create or modify GTA entities. A successful run ends with:
+
+    [EntityCore Registry Test] All registry API checks passed.
+
+The resource must run against the newly built EntityCore DLL. Stop the server before replacing the DLL, then restart the server and start the smoke resource.
 
 ## Build
 

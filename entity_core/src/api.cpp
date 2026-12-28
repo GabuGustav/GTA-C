@@ -10,8 +10,7 @@ bool CheckArgumentCount(Galactic3D::Interfaces::INativeState* pState,int32_t act
     pState->SetError("%s expects %d argument(s); received %d.",name,expected,actual);
     return false;
 }
-SDK::DictionaryValue MakeEntityValue(const EntityRecord& record) {
-    SDK::DictionaryValue result;
+void FillEntityValue(const EntityRecord& record,SDK::DictionaryValue& result) {
     SDK::NumberValue id(record.id);
     SDK::StringValue profile(record.profile.c_str());
     SDK::StringValue owner(record.ownerResource.c_str());
@@ -28,7 +27,6 @@ SDK::DictionaryValue MakeEntityValue(const EntityRecord& record) {
         metadata.Set(resourceEntry.first.c_str(),resourceMetadata);
     }
     result.Set("metadata",metadata);
-    return result;
 }
 bool Version(Galactic3D::Interfaces::INativeState* pState,int32_t,void*) {
     SDK_TRY; SDK::State state(pState); SDK::StringValue result(kModuleVersion); state.Return(result); return true; SDK_ENDTRY;
@@ -78,7 +76,7 @@ bool GetEntity(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) 
     SDK::State state(pState); uint32_t id=0; state.CheckNumber(0,id);
     EntityRecord record;
     if(!Registry().Get(id,record)) { SDK::NullValue result; state.Return(result); return true; }
-    SDK::DictionaryValue result=MakeEntityValue(record); state.Return(result); return true;
+    SDK::DictionaryValue result; FillEntityValue(record,result); state.Return(result); return true;
     SDK_ENDTRY;
 }
 bool ListEntities(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
@@ -86,7 +84,9 @@ bool ListEntities(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void
     if(!CheckArgumentCount(pState,argc,0,"list_entities")) return false;
     SDK::State state(pState); SDK::ArrayValue result;
     const std::vector<EntityRecord> entities=Registry().Snapshot();
-    for(const EntityRecord& entity:entities) { SDK::DictionaryValue item=MakeEntityValue(entity); result.Insert(item); }
+    for(const EntityRecord& entity:entities) {
+        SDK::DictionaryValue item; FillEntityValue(entity,item); result.Insert(item);
+    }
     state.Return(result); return true;
     SDK_ENDTRY;
 }

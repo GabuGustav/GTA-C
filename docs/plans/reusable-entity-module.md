@@ -180,7 +180,7 @@ Release artifacts will be provided separately for Windows x64 and Linux x64. The
 - Load on the user's GTA Connected server and call functions from a test resource.
 - User-provided server log confirms module registration, version 0.1.0-dev, API version 1, and successful resource startup.
 
-### M2 — Entity registry (implementation in progress)
+### M2 — Entity registry (implementation committed; verification pending)
 - Register/unregister synthetic entity identities.
 - Distinguish resource-owned registration from discovery-owned records.
 - Prevent discovery from overwriting explicit registrations.
@@ -188,7 +188,7 @@ Release artifacts will be provided separately for Windows x64 and Linux x64. The
 - Attach namespaced resource metadata.
 - Unit-test lifecycle, duplicate registration, discovery updates, invalid input, and metadata isolation.
 - Build and run tests on Windows x64.
-- Add a server resource smoke test that calls the public API with synthetic IDs.
+- Run the included GTA Connected server resource smoke test against the new DLL using synthetic IDs.
 - Only after the synthetic API passes should a resource integrate real getElementsByType discovery and element-destruction cleanup.
 
 ### M3 — On-foot state processing
