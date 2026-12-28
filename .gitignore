@@ -1,0 +1,43 @@
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build scripts
+*.bat
+*.cmd
+
+# CMake build directories
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+
+# Compiled binaries
+*.dll
+*.so
+*.exe
+*.obj
+*.o
+*.lib
+*.a
+*.pdb
+*.ilk
+*.exp
+
+# EntityCore build output
+entity_core/build/
+
+# Temporary files and logs
+*.log
+*.tmp
+*.bak
+
+# IDEs
+.idea/
+.vscode/
