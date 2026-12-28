@@ -1,6 +1,6 @@
 # Reusable Entity Module — Architecture and Implementation Plan
 
-Status: M1 and M2 verified by the user on GTA Connected 1.7.3. M3 identity foundation implemented in source; Windows build, CTest, and server smoke verification are pending.
+Status: M1 and M2 verified by the user on GTA Connected 1.7.3. M3 identity foundation implemented in source; Windows x64 and Linux x64 builds plus CTest pass in GitHub Actions; updated GTA Connected server smoke verification is pending.
 Working branch: `feature/reusable-entity-module`
 Base branch: `modules`
 
@@ -198,7 +198,7 @@ Release artifacts will be provided separately for Windows x64 and Linux x64. The
 - Keep owner_key as a persistent principal foreign key, separate from the transient player-ped entity record. Resource/authentication/database layers validate that principal.
 - Verify re-registering a removed runtime ID creates a new entity_key and increments generation.
 - Verify owner_key survives player-ped/entity removal and rejects malformed/self references.
-- Build on Windows x64, run CTest, and run the expanded GTA Connected server smoke resource.
+- Windows x64 and Linux x64 builds plus CTest passed in GitHub Actions run #30 (commit `3f8abb7`).\n- Run the expanded GTA Connected server smoke resource against the rebuilt module; this runtime check is still pending.
 - Implement sample ingestion and validation.
 - Implement locomotion and combat state representation.
 - Implement snapshots and state transition separation.
