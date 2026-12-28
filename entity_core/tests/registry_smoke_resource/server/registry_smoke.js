@@ -79,4 +79,29 @@ verify(entityCore.has_entity(explicitId) === false &&
     "removed runtime and primary identities are absent");
 verify(entityCore.entity_count() === baselineCount, "registry returns to baseline");
 
+
+var conditionKey = "2b2f8a10-4d18-4f7d-8b4c-11a7aaf0c010";
+var conditionOwner = playerKey;
+verify(entityCore.create_vehicle_condition(conditionKey, conditionOwner, "lapd1") === true,
+    "vehicle condition record creation");
+verify(entityCore.create_vehicle_condition(conditionKey, conditionOwner, "lapd1") === false,
+    "duplicate vehicle condition key rejected");
+verify(entityCore.set_vehicle_condition_value(conditionKey, "engine_health", 247.5) === true,
+    "vehicle engine-health snapshot accepted");
+verify(entityCore.set_vehicle_condition_value(conditionKey, "damaged_doors", 2) === true,
+    "vehicle component-damage count accepted");
+verify(entityCore.set_vehicle_condition_value(conditionKey, "engine_health", 1001) === false,
+    "out-of-range health rejected");
+var condition = entityCore.get_vehicle_condition(conditionKey);
+verify(condition !== null && condition.engine_health === 247.5 &&
+    condition.damaged_doors === 2 && condition.status === "active" &&
+    condition.owner_key === conditionOwner && condition.model === "lapd1",
+    "vehicle condition snapshot readback");
+verify(entityCore.set_vehicle_condition_status(conditionKey, "total_loss") === true,
+    "vehicle total-loss transition");
+verify(entityCore.set_vehicle_condition_value(conditionKey, "engine_health", 500) === false,
+    "total-loss record cannot be repaired through condition API");
+verify(entityCore.set_vehicle_condition_status(conditionKey, "active") === false,
+    "total-loss status is terminal");
+
 console.log("[EntityCore Registry Test] All registry API checks passed.");
