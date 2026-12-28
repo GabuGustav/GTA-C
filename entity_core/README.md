@@ -2,7 +2,7 @@
 
 A reusable GTA Connected server native module for entity registration, metadata, state management, and synchronization logic.
 
-**Current status:** the bootstrap has been loaded successfully by the user's GTA Connected server. The first entity-registry implementation and two test layers are present in source. M2 is not verified until the user builds the DLL, runs CTest, and runs the server resource smoke test.
+**Current status:** M1 and M2 have been verified by the user on GTA Connected 1.7.3. M3 is underway; its first increment adds durable entity keys, runtime generations, and entity-owner references. The new identity increment still needs a Windows build, CTest run, and server smoke test.
 
 ## Bootstrap API
 
@@ -12,7 +12,7 @@ A reusable GTA Connected server native module for entity registration, metadata,
 
 ## Entity registry API
 
-All entity identities are signed 32-bit integer IDs supplied by the server resource. The module stores identity and metadata; it does not dereference GTA Connected elements or enumerate the server world itself.
+The server resource supplies the signed 32-bit GTA Connected element ID. EntityCore treats that as a runtime lookup handle, not the entity primary key. Each registration also receives a UUIDv4 `entity_key` and a per-runtime-ID `generation`. The pair `(id, generation)` distinguishes lifetimes if a runtime ID is reused; `entity_key` is the opaque primary key intended for references and future database persistence. The module stores identity and metadata; it does not dereference GTA Connected elements or enumerate the server world itself.
 
 - register_entity(id, profile, owner_resource)
   - Explicitly registers a resource-created entity.
@@ -23,19 +23,23 @@ All entity identities are signed 32-bit integer IDs supplied by the server resou
   - Returns "registered", "updated", "unchanged", "protected_by_explicit_registration", or "invalid_input".
   - Discovery never overwrites an explicitly registered record.
 - unregister_entity(id) returns a boolean.
+- get_entity_by_key(entity_key) returns an entity dictionary or null.
+- unregister_entity_by_key(entity_key) returns a boolean.
 - has_entity(id) returns a boolean.
 - get_entity(id) returns an entity dictionary or null.
+- set_entity_owner(entity_key, owner_entity_key) returns a boolean; both keys must identify registered entities.
+- clear_entity_owner(entity_key) returns a boolean.
 - list_entities() returns entity dictionaries ordered by ID.
 - entity_count() returns the current record count.
 - set_metadata(id, resource_namespace, key, value) returns a boolean.
 - get_metadata(id, resource_namespace, key) returns a string or null.
 - remove_metadata(id, resource_namespace, key) returns a boolean.
 
-Entity dictionaries contain id, profile, owner_resource, registration_source, and a nested metadata dictionary. Metadata is isolated by resource namespace so independent resources do not overwrite each other's keys.
+Entity dictionaries contain entity_key, id, generation, owner_entity_key, profile, owner_resource, registration_source, and a nested metadata dictionary. An empty owner_entity_key means no registered entity owner. Removing an owner entity clears any references to it, preventing dangling in-memory foreign keys. Metadata is isolated by resource namespace so independent resources do not overwrite each other's keys.
 
 Input limits: profile names up to 64 bytes; resource/metadata namespaces and keys up to 128 bytes; metadata values up to 2048 bytes. Empty profiles, resource names, namespaces, and keys are rejected. Entity ID zero is not specially reserved by the registry. IDs are currently accepted as signed 32-bit integer values; this range still needs confirmation against the target server's element IDs.
 
-The module cannot infer which resource made a native-module call. The server resource must enforce resource-specific authorization before calling unregister or metadata functions. Discovery and destruction scanning also remain the responsibility of the server resource.
+The generated UUID identifies this EntityCore record across its runtime lifetime. A future database-backed resource can persist and restore that key when hydrating a persistent entity; merely rediscovering an entity after a server/module restart creates a new key. Player account identity must remain distinct from a transient player-ped record unless the authentication resource explicitly restores a persistent key. The module cannot infer which resource made a native-module call. The server resource must enforce resource-specific authorization before calling unregister or metadata functions. Discovery and destruction scanning also remain the responsibility of the server resource.
 
 ## Tests
 
