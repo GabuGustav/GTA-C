@@ -29,7 +29,7 @@ int main() {
     CHECK(snapshot.size()==2&&snapshot[0].id==7&&snapshot[1].id==42);
     CHECK(r.RemoveMetadata(7,"els_test","light_pattern"));
     CHECK(!r.GetMetadata(7,"els_test","light_pattern",value));
-    CHECK(r.Unregister(42)&&!r.Unregister(42)&&!r.Contains(42)&&r.Count()==1);\n    CHECK(r.Get(7,vehicleRecord) && vehicleRecord.ownerEntityKey.empty());\n    CHECK(r.RegisterExplicit(42,"ped","test_resource")==RegistrationResult::Registered);\n    EntityRecord reusedRecord; CHECK(r.Get(42,reusedRecord));\n    CHECK(reusedRecord.generation==2 && reusedRecord.entityKey!=firstKey);\n    CHECK(r.UnregisterByKey(reusedRecord.entityKey) && !r.GetByKey(reusedRecord.entityKey,record));
+    CHECK(r.Unregister(42)&&!r.Unregister(42)&&!r.Contains(42)&&r.Count()==1);\n    CHECK(r.Get(7,vehicleRecord) && vehicleRecord.ownerKey==playerKey);\n    CHECK(r.RegisterExplicit(42,"ped","test_resource")==RegistrationResult::Registered);\n    EntityRecord reusedRecord; CHECK(r.Get(42,reusedRecord));\n    CHECK(reusedRecord.generation==2 && reusedRecord.entityKey!=firstKey);\n    CHECK(r.UnregisterByKey(reusedRecord.entityKey) && !r.GetByKey(reusedRecord.entityKey,record));
     r.Clear(); CHECK(r.Count()==0);
     return 0;
 }
