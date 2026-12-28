@@ -6,6 +6,59 @@ let vehicleStages = {};   // { [vehicleId]: stage }
 const DEFAULT_SPAWN_POS = new Vec3(102.0, 850.0, 15.0);
 const DEFAULT_SKIN = 0;
 
+// EntityCore is loaded by the server as a native module before resources start.
+const entityCore = module.entitycore;
+const entityCoreAvailable = !!entityCore && entityCore.ready();
+
+if (entityCoreAvailable) {
+    console.log("[ELS EntityCore] Connected to EntityCore API v" + entityCore.api_version());
+} else {
+    console.log("[ELS EntityCore] ERROR: module.entitycore is unavailable or not ready.");
+}
+
+function discoverVehicle(vehicle, source) {
+    if (!entityCoreAvailable || !vehicle) return;
+
+    let vehicleId = vehicle.id;
+    let result = entityCore.discover_entity(vehicleId, "vehicle");
+
+    console.log("[ELS EntityCore] " + source +
+        " | vehicle=" + vehicleId +
+        " | model=" + (vehicle.name || "unknown") +
+        " | result=" + result);
+}
+
+// Reconcile vehicles that already exist when ELS-test starts.
+function discoverExistingVehicles() {
+    if (!entityCoreAvailable) return;
+
+    let vehicles = getElementsByType(ELEMENT_VEHICLE);
+    let discovered = 0;
+
+    for (let vehicle of vehicles) {
+        discoverVehicle(vehicle, "startup discovery");
+        discovered++;
+    }
+
+    console.log("[ELS EntityCore] Startup scan complete | vehicles=" + discovered +
+        " | registry_count=" + entityCore.entity_count());
+}
+
+discoverExistingVehicles();
+
+// Keep the registry aligned with the server's actual element lifecycle.
+addEventHandler("OnElementDestroy", function(event, element) {
+    if (!entityCoreAvailable || !element || !element.isType(ELEMENT_VEHICLE)) return;
+
+    let vehicleId = element.id;
+    let removed = entityCore.unregister_entity(vehicleId);
+
+    console.log("[ELS EntityCore] vehicle destroyed | vehicle=" + vehicleId +
+        " | removed_from_registry=" + removed);
+});
+
+const DEFAULT_SPAWN_POS_UNUSED = null;
+
 function ensurePlayerSpawned(client, customPos, customHeading) {
     if (client.player) return client.player;
     let pos = customPos || DEFAULT_SPAWN_POS;
@@ -80,6 +133,10 @@ function spawnPoliceCarForClient(client, modelName, clientPos, clientHeading) {
 
     playerSpawnedCars[client.index] = veh.id;
     console.log("[ELS Server] " + client.name + " owns " + entry.model + " (element " + veh.id + ")");
+
+    // This is the live M3 path: the resource supplies the real server element ID
+    // to EntityCore immediately after creating the vehicle.
+    discoverVehicle(veh, "ELS vehicle creation");
 
     setTimeout(function() {
         if (client.player && getElementFromId(veh.id)) {
