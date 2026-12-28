@@ -156,6 +156,27 @@ function spawnPoliceCarForClient(client, modelName, clientPos, clientHeading) {
     triggerNetworkEvent("els:vehicleSpawned", client, veh.id, entry.model);
 }
 
+addNetworkHandler("els:recallOwnedVehicle", function(client) {
+    let vehicleId = playerSpawnedCars[client.index];
+    let vehicle = vehicleId === undefined ? null : getElementFromId(vehicleId);
+    if (!vehicle || !client.player) {
+        triggerNetworkEvent("els:recallResult", client, false, "No active owned vehicle or player ped.");
+        return;
+    }
+    let a = client.player.position, b = vehicle.position;
+    let dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+    if (dx*dx + dy*dy + dz*dz < 10000) {
+        triggerNetworkEvent("els:recallResult", client, false, "Owned vehicle is already nearby.");
+        return;
+    }
+    let h = client.player.heading;
+    vehicle.position = new Vec3(a.x - Math.sin(h)*5.0, a.y + Math.cos(h)*5.0, a.z + 0.5);
+    vehicle.heading = h;
+    if (typeof vehicle.setSyncer === "function") vehicle.setSyncer(client);
+    console.log("[ELS Recovery] Recalled existing vehicle without repair | vehicle=" + vehicleId);
+    triggerNetworkEvent("els:recallResult", client, true, "Vehicle recalled without repair.");
+});
+
 addNetworkHandler("els:spawnVehicle", function(client, modelName, clientPos, clientHeading) {
     spawnPoliceCarForClient(client, modelName, clientPos, clientHeading);
 });
