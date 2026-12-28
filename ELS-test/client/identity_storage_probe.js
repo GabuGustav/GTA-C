@@ -70,9 +70,8 @@ function runIdentityStorageProbe() {
     triggerNetworkEvent("els:identityStorageProbe", null, token);
 }
 
-addNetworkHandler("els:identityStorageProbeResult", function(playerKey, isNew) {
-    console.log("[ELS Identity Probe] Server mapping received | player_key=" +
-        playerKey + " | newly_created=" + isNew);
+addNetworkHandler("els:identityStorageProbeResult", function(isNew) {
+    console.log("[ELS Identity Probe] Server mapping confirmed | newly_created=" + isNew);
 });
 
 addEventHandler("OnResourceReady", function(event, resource) {
