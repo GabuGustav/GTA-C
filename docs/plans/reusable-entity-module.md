@@ -203,7 +203,7 @@ Release artifacts will be provided separately for Windows x64 and Linux x64. The
 - User-provided server logs also confirm ELS-test used real GTA Connected vehicle IDs, registered them, and removed their records on `OnElementDestroy`; M2 is complete.
 
 ### M3 — Identity foundation and on-foot state processing
-- Add UUIDv4 EntityCore primary keys, per-runtime-ID generation counters, primary-key lookup/removal, and owner-key references.
+- Add UUIDv4 EntityCore primary keys, per-runtime-ID generation counters, primary-key lookup/removal, persistent owner-key references, and server-side UUID generation for principal records.
 - Keep owner_key as a persistent principal foreign key, separate from the transient player-ped entity record. Resource/authentication/database layers validate that principal.
 - Verify re-registering a removed runtime ID creates a new entity_key and increments generation.
 - Verify owner_key survives player-ped/entity removal and rejects malformed/self references.
