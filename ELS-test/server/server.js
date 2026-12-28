@@ -245,7 +245,8 @@ function persistIdentityProbeStore() {
         const parsed = JSON.parse(verification);
         return parsed.schemaVersion === 1 &&
             parsed.nextPlayerNumber === identityProbeStore.nextPlayerNumber &&
-            Object.keys(parsed.players).length === Object.keys(identityProbeStore.players).length;
+            Object.keys(parsed.players).length === Object.keys(identityProbeStore.players).length &&
+            verification === serialized;
     } catch (error) {
         console.log("[ELS Identity Probe] SERVER STORE READBACK ERROR: " + error);
         return false;
@@ -336,6 +337,6 @@ addNetworkHandler("els:identityStorageProbe", function(client, installationToken
 
     bindProbePlayerEntity(client, mapping.playerKey, 0);
 
-    triggerNetworkEvent("els:identityStorageProbeResult", client,
-        mapping.playerKey, mapping.isNew);
+    // The persistent player key is deliberately not sent back to the client.
+    triggerNetworkEvent("els:identityStorageProbeResult", client, mapping.isNew);
 });
