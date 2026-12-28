@@ -135,7 +135,7 @@ function cleanupPlayerVehicles(clientIndex) {
     delete playerSpawnedCars[clientIndex];
     delete vehicleConditionKeysById[playerSpawnedCars[clientIndex]];
     delete vehicleKeysByClient[clientIndex];
-    delete vehicleRecoveryTriggered[clientIndex];
+    delete vehicleRecoveryTriggered[playerSpawnedCars[clientIndex]];
 }
 
 function spawnPoliceCarForClient(client, modelName, clientPos, clientHeading) {
@@ -236,7 +236,6 @@ addNetworkHandler("els:recallOwnedVehicle", function(client) {
 });
 
 addNetworkHandler("els:vehicleDamageSnapshot", function(client, vehicleId, body, engine, tank, doors) {
-    if (playerSpawnedCars[client.index] !== vehicleId) return;
     let vehicle = getElementFromId(vehicleId);
     let vehicleKey = vehicleConditionKeysById[vehicleId];
     if (!vehicle || !vehicleKey || !entityCoreAvailable) return;
@@ -278,15 +277,15 @@ addNetworkHandler("els:vehicleDamageSnapshot", function(client, vehicleId, body,
         return;
     }
 
-    if (engine <= 250 && !vehicleRecoveryTriggered[client.index] && client.player) {
-        vehicleRecoveryTriggered[client.index] = true;
+    if (engine <= 250 && !vehicleRecoveryTriggered[vehicleId] && client.player) {
+        vehicleRecoveryTriggered[vehicleId] = true;
         let p = client.player.position, h = client.player.heading;
         vehicle.position = new Vec3(p.x - Math.sin(h)*5.0, p.y + Math.cos(h)*5.0, p.z + 0.5);
         vehicle.heading = h;
         console.log("[ELS Recovery] Critical-damage recovery without repair | engine=" +
             engine + " | vehicle=" + vehicleId);
     } else if (engine > 250) {
-        vehicleRecoveryTriggered[client.index] = false;
+        vehicleRecoveryTriggered[vehicleId] = false;
     }
 });
 
