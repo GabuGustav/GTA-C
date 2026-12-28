@@ -55,6 +55,12 @@ addEventHandler("OnElementDestroy", function(event, element) {
 
     let vehicleId = element.id;
     let removed = entityCore.unregister_entity(vehicleId);
+    for (let index in playerSpawnedCars) {
+        if (playerSpawnedCars[index] === vehicleId && vehicleKeysByClient[index]) {
+            entityCore.set_vehicle_condition_status(vehicleKeysByClient[index], "total_loss");
+            console.log("[ELS Damage] Destroyed owned vehicle marked total_loss | vehicle=" + vehicleId);
+        }
+    }
 
     console.log("[ELS EntityCore] vehicle destroyed | vehicle=" + vehicleId +
         " | removed_from_registry=" + removed);
@@ -271,6 +277,7 @@ addNetworkHandler("els:setStage", function(client, vehicleId, stage) {
 
 addEventHandler("OnPlayerQuit", function(event, client) {
     cleanupPlayerVehicles(client.index);
+    delete playerKeysByClient[client.index];
 });
 
 addEventHandler("OnResourceStop", function(event, resource) {
