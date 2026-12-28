@@ -86,9 +86,6 @@ bool EntityRegistry::RemoveLocked(int32_t id) {
     const std::string removedKey=it->second.entityKey;
     m_entitiesByKey.erase(removedKey);
     m_entities.erase(it);
-    // Never leave dangling owner foreign keys when an owner entity disappears.
-    for(auto& item:m_entities)
-        if(item.second.ownerEntityKey==removedKey) item.second.ownerEntityKey.clear();
     return true;
 }
 bool EntityRegistry::Unregister(int32_t id) { std::lock_guard<std::mutex> lock(m_mutex); return RemoveLocked(id); }
@@ -115,19 +112,20 @@ bool EntityRegistry::GetByKey(const std::string& key,EntityRecord& out) const {
     return true;
 }
 bool EntityRegistry::SetOwner(const std::string& key,const std::string& ownerKey) {
-    if(key.empty()||ownerKey.empty()||key==ownerKey) return false;
+    if(!IsUuidKey(key)||!IsUuidKey(ownerKey)||key==ownerKey) return false;
     std::lock_guard<std::mutex> lock(m_mutex);
     auto entityKeyIt=m_entitiesByKey.find(key);
-    auto ownerKeyIt=m_entitiesByKey.find(ownerKey);
-    if(entityKeyIt==m_entitiesByKey.end()||ownerKeyIt==m_entitiesByKey.end()) return false;
-    m_entities.at(entityKeyIt->second).ownerEntityKey=ownerKey;
+    if(entityKeyIt==m_entitiesByKey.end()) return false;
+    // ownerKey is a persistent principal key, not a transient player-ped record.
+    // Its existence is validated by the owning/authentication resource or database.
+    m_entities.at(entityKeyIt->second).ownerKey=ownerKey;
     return true;
 }
 bool EntityRegistry::ClearOwner(const std::string& key) {
     std::lock_guard<std::mutex> lock(m_mutex);
     auto it=m_entitiesByKey.find(key);
     if(it==m_entitiesByKey.end()) return false;
-    m_entities.at(it->second).ownerEntityKey.clear();
+    m_entities.at(it->second).ownerKey.clear();
     return true;
 }
 std::vector<EntityRecord> EntityRegistry::Snapshot() const {
