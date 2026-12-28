@@ -106,8 +106,14 @@ var ELS_DAMAGE = (function () {
         return pass;
     }
 
-    return { isDamaged: isDamaged, toggleExtra: toggleExtra, snapshot: snapshot,
-        runMockTest: runMockTest };
+    return {
+        isDamaged: isDamaged,
+        toggleExtra: toggleExtra,
+        snapshot: snapshot,
+        readHealth: readHealth,
+        readDoors: readDoors,
+        runMockTest: runMockTest
+    };
 }());
 
 addCommandHandler("elsdamagemock", function () {
@@ -121,8 +127,8 @@ function sampleOwnedVehicles() {
         for (let i = 0; i < vehicles.length; i++) {
             let vehicle = vehicles[i];
             if (!vehicle || vehicle.id < 0 || !vehicle.isSyncer || !isELSVehicle(vehicle)) continue;
-            let health = readHealth(vehicle, natives);
-            let doors = readDoors(vehicle, natives);
+            let health = ELS_DAMAGE.readHealth(vehicle, natives);
+            let doors = ELS_DAMAGE.readDoors(vehicle, natives);
             triggerNetworkEvent("els:vehicleDamageSnapshot", vehicle.id,
                 health.body, health.engine, health.tank, doors);
         }
