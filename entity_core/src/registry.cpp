@@ -38,7 +38,7 @@ bool EntityRegistry::IsValidResourceName(const std::string& v) { return !v.empty
 bool EntityRegistry::IsValidMetadataName(const std::string& v) { return !v.empty() && v.size()<=kMaxMetadataNameLength && HasNoEmbeddedNull(v); }
 bool EntityRegistry::IsValidMetadataValue(const std::string& v) { return v.size()<=kMaxMetadataValueLength; }
 
-std::string EntityRegistry::GenerateEntityKey() {
+std::string EntityRegistry::GenerateKey() {
     std::array<unsigned char,16> bytes{};
     std::random_device random;
     for(auto& byte:bytes) byte=static_cast<unsigned char>(random());
@@ -59,9 +59,9 @@ RegistrationResult EntityRegistry::InsertNew(int32_t id,const std::string& profi
         return RegistrationResult::GenerationExhausted;
     const uint32_t nextGeneration=generation==m_lastGeneration.end()?1:generation->second+1;
     EntityRecord record;
-    record.entityKey=GenerateEntityKey();
+    record.entityKey=GenerateKey();
     while(m_entitiesByKey.find(record.entityKey)!=m_entitiesByKey.end())
-        record.entityKey=GenerateEntityKey();
+        record.entityKey=GenerateKey();
     record.id=id;
     record.generation=nextGeneration;
     record.profile=profile;
