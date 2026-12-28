@@ -10,7 +10,7 @@
 namespace EntityCore {
 namespace {
 constexpr size_t kMaxProfileLength=64, kMaxResourceNameLength=128, kMaxMetadataNameLength=128, kMaxMetadataValueLength=2048;
-bool HasNoEmbeddedNull(const std::string& value) { return value.find('\\0')==std::string::npos; }
+bool HasNoEmbeddedNull(const std::string& value) { return value.find('\0')==std::string::npos; }
 bool IsUuidKey(const std::string& value) {
     if(value.size()!=36) return false;
     for(size_t i=0;i<value.size();++i) {
@@ -92,7 +92,8 @@ RegistrationResult EntityRegistry::Discover(int32_t id,const std::string& profil
 bool EntityRegistry::RemoveLocked(int32_t id) {
     auto it=m_entities.find(id);
     if(it==m_entities.end()) return false;
-    const std::string removedKey=it->second.entityKey;\n    m_entitiesByKey.erase(removedKey);
+    const std::string removedKey=it->second.entityKey;
+    m_entitiesByKey.erase(removedKey);
     m_entities.erase(it);
     return true;
 }
