@@ -1,7 +1,6 @@
 "use strict";
 
 let playerSpawnedCars = {};
-let playerSpawnedBlips = {}; // { [vehicleId]: owner-only Blip }
 let vehicleStages = {};   // { [vehicleId]: stage }
 
 const DEFAULT_SPAWN_POS = new Vec3(102.0, 850.0, 15.0);
@@ -72,12 +71,6 @@ function ensurePlayerSpawned(client, customPos, customHeading) {
 }
 
 addEventHandler("OnPlayerJoined", function(event, client) {
-    // A newly joined client must not inherit another player's private vehicle blip.
-    for (let vehicleId in playerSpawnedBlips) {
-        const blip = playerSpawnedBlips[vehicleId];
-        if (blip) blip.setExistsFor(client, false);
-    }
-
     setTimeout(function() {
         ensurePlayerSpawned(client);
         // Cars sync by themselves; the new player only needs the lights that are on
@@ -87,22 +80,8 @@ addEventHandler("OnPlayerJoined", function(event, client) {
     }, 1000);
 });
 
-function destroyVehicleBlip(vehicleId) {
-    const key = String(vehicleId);
-    const blip = playerSpawnedBlips[key];
-    if (!blip) return;
-
-    delete playerSpawnedBlips[key];
-    try {
-        destroyElement(blip);
-    } catch (error) {
-        console.log("[ELS Server] Could not destroy blip for vehicle " + key + ": " + error);
-    }
-}
-
 function destroyById(vehicleId) {
     if (vehicleId === undefined || vehicleId < 0) return;
-    destroyVehicleBlip(vehicleId);
     try {
         let car = getElementFromId(vehicleId);
         if (car) destroyElement(car);
@@ -165,34 +144,8 @@ function spawnPoliceCarForClient(client, modelName, clientPos, clientHeading) {
     // to EntityCore immediately after creating the vehicle.
     discoverVehicle(veh, "ELS vehicle creation");
 
-    // Create the blip server-side. Restrict its existence to the client who spawned
-    // this vehicle; the client runtime in the tested setup lacks this GTA function.
-    try {
-        const blip = gta.createBlipAttachedTo(
-            veh,
-            68, // GTA IV BLIP_COP_CAR
-            2,
-            0,
-            true,
-            false
-        );
-
-        if (blip) {
-            const clients = getClients();
-            for (let index in clients) {
-                const otherClient = clients[index];
-                blip.setExistsFor(otherClient, otherClient.index === client.index);
-            }
-            playerSpawnedBlips[String(veh.id)] = blip;
-            console.log("[ELS Vehicle Blip] Created owner-only blip | vehicle=" + veh.id +
-                " | blip=" + blip.id + " | owner=" + client.name);
-        } else {
-            console.log("[ELS Vehicle Blip] gta.createBlipAttachedTo returned no blip | vehicle=" + veh.id);
-        }
-    } catch (error) {
-        console.log("[ELS Vehicle Blip] Server-side blip creation failed | vehicle=" +
-            veh.id + " | error=" + error);
-    }
+    // The owning client creates a local GTA IV native vehicle blip after the vehicle streams in.
+    // This avoids replicating a Blip element, which fails in the tested client runtime.
 
     setTimeout(function() {
         if (client.player && getElementFromId(veh.id)) {
