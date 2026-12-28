@@ -67,7 +67,7 @@ function runIdentityStorageProbe() {
         " | local_file=" + IDENTITY_PROBE_PATH);
 
     // The server must treat this value as untrusted client input.
-    triggerNetworkEvent("els:identityStorageProbe", null, token);
+    triggerNetworkEvent("els:identityStorageProbe", token);
 }
 
 addNetworkHandler("els:identityStorageProbeResult", function(isNew) {
