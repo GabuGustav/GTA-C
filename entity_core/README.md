@@ -53,7 +53,7 @@ The resource is in:
 
     entity_core/tests/registry_smoke_resource/
 
-Copy that folder into the server's resources directory, then start the resource named entity_core_registry_smoke from the server console. It exercises the exported native functions with synthetic IDs only; it does not create or modify GTA entities. A successful run ends with:
+Copy that folder into the server's resources directory, then start the resource named registry_smoke_resource from the server console. It exercises the exported native functions with synthetic IDs only; it does not create or modify GTA entities. A successful run ends with:
 
     [EntityCore Registry Test] All registry API checks passed.
 

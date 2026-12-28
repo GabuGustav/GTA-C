@@ -10,7 +10,7 @@ function verify(condition, description) {
 var baselineCount = entityCore.entity_count();
 var explicitId = 2000000000;
 var discoveredId = 2000000001;
-var resourceName = "entity_core_registry_smoke";
+var resourceName = "registry_smoke_resource";
 
 verify(entityCore.register_entity(explicitId, "ped", resourceName) === "registered",
     "explicit registration");
