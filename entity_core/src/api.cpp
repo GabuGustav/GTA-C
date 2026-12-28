@@ -11,11 +11,15 @@ bool CheckArgumentCount(Galactic3D::Interfaces::INativeState* pState,int32_t act
     return false;
 }
 void FillEntityValue(const EntityRecord& record,SDK::DictionaryValue& result) {
-    SDK::StringValue entityKey(record.entityKey.c_str());\n    SDK::NumberValue id(record.id);\n    SDK::NumberValue generation(record.generation);\n    SDK::StringValue ownerKey(record.ownerKey.c_str());
+    SDK::StringValue entityKey(record.entityKey.c_str());
+    SDK::NumberValue id(record.id);
+    SDK::NumberValue generation(record.generation);
+    SDK::StringValue ownerKey(record.ownerKey.c_str());
     SDK::StringValue profile(record.profile.c_str());
     SDK::StringValue owner(record.ownerResource.c_str());
     SDK::StringValue source(RegistrationSourceName(record.source));
-    result.Set("entity_key",entityKey); result.Set("id",id); result.Set("generation",generation);\n    result.Set("owner_key",ownerKey); result.Set("profile",profile); result.Set("owner_resource",owner);
+    result.Set("entity_key",entityKey); result.Set("id",id); result.Set("generation",generation);
+    result.Set("owner_key",ownerKey); result.Set("profile",profile); result.Set("owner_resource",owner);
     result.Set("registration_source",source);
     SDK::DictionaryValue metadata;
     for(const auto& resourceEntry:record.metadata) {
@@ -168,7 +172,11 @@ void RegisterApi() {
     SDK::RegisterFunction("discover_entity",DiscoverEntity);
     SDK::RegisterFunction("unregister_entity",UnregisterEntity);
     SDK::RegisterFunction("has_entity",HasEntity);
-    SDK::RegisterFunction("get_entity",GetEntity);\n    SDK::RegisterFunction("get_entity_by_key",GetEntityByKey);\n    SDK::RegisterFunction("unregister_entity_by_key",UnregisterEntityByKey);\n    SDK::RegisterFunction("set_entity_owner",SetEntityOwner);\n    SDK::RegisterFunction("clear_entity_owner",ClearEntityOwner);
+    SDK::RegisterFunction("get_entity",GetEntity);
+    SDK::RegisterFunction("get_entity_by_key",GetEntityByKey);
+    SDK::RegisterFunction("unregister_entity_by_key",UnregisterEntityByKey);
+    SDK::RegisterFunction("set_entity_owner",SetEntityOwner);
+    SDK::RegisterFunction("clear_entity_owner",ClearEntityOwner);
     SDK::RegisterFunction("list_entities",ListEntities);
     SDK::RegisterFunction("entity_count",EntityCount);
     SDK::RegisterFunction("set_metadata",SetMetadata);
