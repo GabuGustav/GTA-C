@@ -32,6 +32,13 @@ void FillEntityValue(const EntityRecord& record,SDK::DictionaryValue& result) {
     }
     result.Set("metadata",metadata);
 }
+bool GenerateKey(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
+    SDK_TRY;
+    if(!CheckArgumentCount(pState,argc,0,"generate_key")) return false;
+    SDK::State state(pState); const std::string key=EntityRegistry::GenerateKey();
+    SDK::StringValue result(key.c_str()); state.Return(result); return true;
+    SDK_ENDTRY;
+}
 bool Version(Galactic3D::Interfaces::INativeState* pState,int32_t,void*) {
     SDK_TRY; SDK::State state(pState); SDK::StringValue result(kModuleVersion); state.Return(result); return true; SDK_ENDTRY;
 }
@@ -168,6 +175,7 @@ void RegisterApi() {
     SDK::RegisterFunction("version",Version);
     SDK::RegisterFunction("api_version",ApiVersion);
     SDK::RegisterFunction("ready",Ready);
+    SDK::RegisterFunction("generate_key",GenerateKey);
     SDK::RegisterFunction("register_entity",RegisterEntity);
     SDK::RegisterFunction("discover_entity",DiscoverEntity);
     SDK::RegisterFunction("unregister_entity",UnregisterEntity);
