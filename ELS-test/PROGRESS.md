@@ -53,3 +53,10 @@ Every one of these files must be a `<file type="client">` in meta.xml.
 - The token is not authentication: it can be copied, edited, deleted, or replayed. This probe is intended to measure persistence and demonstrate the trust boundary, not to prevent impersonation.
 - Runtime test sequence: join once; disconnect and rejoin with a changed name; restart ELS-test; restart the server; then clear the client cache and rejoin. Compare the client created/loaded log, server player_key, and current player element ID. Copying the client token to another installation should deliberately reproduce the same player key, demonstrating that the token is cloneable.
 - Runtime verification on GTA Connected 1.7.3 is still pending; repository changes alone do not establish client cache persistence semantics.
+
+## Spawned vehicle map blip
+- Added `client/vehicle_blips.js` and loaded it from `meta.xml`.
+- When the server sends the existing `els:vehicleSpawned` notification, the owning client waits for the vehicle element to become available and creates a local `gta.createBlipAttachedTo` blip.
+- Uses GTA IV radar icon `BLIP_COP_CAR` (ID 68), size 2, default colour. The blip is client-local, so it is intended to appear only for the client who spawned that vehicle.
+- The blip follows the vehicle rather than marking its original spawn position. It is destroyed when the vehicle is destroyed or ELS-test stops.
+- Runtime verification is pending in GTA Connected 1.7.3.
