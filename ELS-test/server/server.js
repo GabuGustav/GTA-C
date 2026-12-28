@@ -5,6 +5,7 @@ let vehicleStages = {};   // { [vehicleId]: stage }
 let playerKeysByClient = {};
 let vehicleKeysByClient = {}; // client index -> condition key
 let vehicleConditionKeysById = {}; // live vehicle element ID -> condition key
+let vehicleOwnerById = {}; // live vehicle element ID -> owning client object
 let vehicleRecoveryTriggered = {};
 let expectedVehicleDestroy = {}; // element IDs destroyed by ELS lifecycle, not vehicle total-loss events
 
@@ -72,6 +73,7 @@ addEventHandler("OnElementDestroy", function(event, element) {
     }
 
     delete vehicleConditionKeysById[vehicleId];
+    delete vehicleOwnerById[vehicleId];
     console.log("[ELS EntityCore] vehicle destroyed | vehicle=" + vehicleId +
         " | expected_cleanup=" + expected);
 });
@@ -134,6 +136,7 @@ function cleanupPlayerVehicles(clientIndex) {
     destroyById(playerSpawnedCars[clientIndex]);
     delete playerSpawnedCars[clientIndex];
     delete vehicleConditionKeysById[playerSpawnedCars[clientIndex]];
+    delete vehicleOwnerById[playerSpawnedCars[clientIndex]];
     delete vehicleKeysByClient[clientIndex];
     delete vehicleRecoveryTriggered[playerSpawnedCars[clientIndex]];
 }
@@ -180,7 +183,8 @@ function spawnPoliceCarForClient(client, modelName, clientPos, clientHeading) {
     // The driver naturally becomes the syncer. Do not force a non-driver syncer.
 
     playerSpawnedCars[client.index] = veh.id;
-    delete vehicleRecoveryTriggered[client.index];
+    vehicleOwnerById[veh.id] = client;
+    delete vehicleRecoveryTriggered[veh.id];
     console.log("[ELS Server] " + client.name + " owns " + entry.model + " (element " + veh.id + ")");
 
     // This is the live M3 path: the resource supplies the real server element ID
@@ -241,8 +245,8 @@ addNetworkHandler("els:vehicleDamageSnapshot", function(client, vehicleId, body,
     if (!vehicle || !vehicleKey || !entityCoreAvailable) return;
 
     // Match DBRP's authority rule: only the vehicle's current syncer may report.
-    // The ownership check above additionally prevents a different player's car
-    // from being attached to this owner's condition record.
+    // The condition key is indexed by the server-owned vehicle element ID, so
+    // any legitimate current syncer can report after a syncer handover.
     let syncer = vehicle.syncer;
     if (!syncer || syncer.index !== client.index) return;
 
@@ -279,7 +283,9 @@ addNetworkHandler("els:vehicleDamageSnapshot", function(client, vehicleId, body,
 
     if (engine <= 250 && !vehicleRecoveryTriggered[vehicleId] && client.player) {
         vehicleRecoveryTriggered[vehicleId] = true;
-        let p = client.player.position, h = client.player.heading;
+        let recoveryClient = vehicleOwnerById[vehicleId] || client;
+        let recoveryPlayer = recoveryClient.player || client.player;
+        let p = recoveryPlayer.position, h = recoveryPlayer.heading;
         vehicle.position = new Vec3(p.x - Math.sin(h)*5.0, p.y + Math.cos(h)*5.0, p.z + 0.5);
         vehicle.heading = h;
         console.log("[ELS Recovery] Critical-damage recovery without repair | engine=" +
