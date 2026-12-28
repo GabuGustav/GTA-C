@@ -3,7 +3,8 @@
 let playerSpawnedCars = {};
 let vehicleStages = {};   // { [vehicleId]: stage }
 let playerKeysByClient = {};
-let vehicleKeysByClient = {};
+let vehicleKeysByClient = {}; // client index -> condition key
+let vehicleConditionKeysById = {}; // live vehicle element ID -> condition key
 let vehicleRecoveryTriggered = {};
 let expectedVehicleDestroy = {}; // element IDs destroyed by ELS lifecycle, not vehicle total-loss events
 
@@ -70,7 +71,7 @@ addEventHandler("OnElementDestroy", function(event, element) {
         }
     }
 
-    delete vehicleKeysByClient[vehicleId];
+    delete vehicleConditionKeysById[vehicleId];
     console.log("[ELS EntityCore] vehicle destroyed | vehicle=" + vehicleId +
         " | expected_cleanup=" + expected);
 });
@@ -122,7 +123,7 @@ function ensureVehicleCondition(clientIndex, modelName) {
     let vehicleKey = entityCore.generate_key();
     if (!entityCore.create_vehicle_condition(vehicleKey, ownerKey, modelName)) return null;
     vehicleKeysByClient[clientIndex] = vehicleKey;
-    vehicleKeysByClient[vehicleId] = vehicleKey;
+    vehicleConditionKeysById[vehicleId] = vehicleKey;
     let entity = entityCore.get_entity(vehicleId);
     if (entity && entity.entity_key) entityCore.set_entity_owner(entity.entity_key, ownerKey);
     entityCore.set_metadata(vehicleId, "els_test", "vehicle_key", vehicleKey);
@@ -132,7 +133,7 @@ function ensureVehicleCondition(clientIndex, modelName) {
 function cleanupPlayerVehicles(clientIndex) {
     destroyById(playerSpawnedCars[clientIndex]);
     delete playerSpawnedCars[clientIndex];
-    delete vehicleKeysByClient[playerSpawnedCars[clientIndex]];
+    delete vehicleConditionKeysById[playerSpawnedCars[clientIndex]];
     delete vehicleKeysByClient[clientIndex];
     delete vehicleRecoveryTriggered[clientIndex];
 }
@@ -237,7 +238,7 @@ addNetworkHandler("els:recallOwnedVehicle", function(client) {
 addNetworkHandler("els:vehicleDamageSnapshot", function(client, vehicleId, body, engine, tank, doors) {
     if (playerSpawnedCars[client.index] !== vehicleId) return;
     let vehicle = getElementFromId(vehicleId);
-    let vehicleKey = vehicleKeysByClient[client.index];
+    let vehicleKey = vehicleConditionKeysById[vehicleId];
     if (!vehicle || !vehicleKey || !entityCoreAvailable) return;
 
     // Match DBRP's authority rule: only the vehicle's current syncer may report.
@@ -255,16 +256,14 @@ addNetworkHandler("els:vehicleDamageSnapshot", function(client, vehicleId, body,
     let previous = entityCore.get_vehicle_condition(vehicleKey);
     if (!previous || previous.status === "total_loss") return;
 
-    // Monotonic damage history: client-side resets/repairs cannot erase damage.
-    body = Math.min(body, previous.body_health);
-    engine = Math.min(engine, previous.engine_health);
-    tank = Math.min(tank, previous.tank_health);
-    doors = Math.max(doors, previous.damaged_doors);
-
+    // The current syncer is authoritative, matching DBRP's car-damage model.
+    // Recall never writes health; legitimate repairs are represented only when
+    // the authoritative syncer reports them during normal gameplay.
     entityCore.set_vehicle_condition_value(vehicleKey, "body_health", body);
     entityCore.set_vehicle_condition_value(vehicleKey, "engine_health", engine);
     entityCore.set_vehicle_condition_value(vehicleKey, "tank_health", tank);
     entityCore.set_vehicle_condition_value(vehicleKey, "damaged_doors", doors);
+    triggerNetworkEvent("els:vehicleDamageState", null, vehicleId, body, engine, tank, doors);
 
     if (body !== previous.body_health || engine !== previous.engine_health ||
         tank !== previous.tank_health || doors !== previous.damaged_doors) {
