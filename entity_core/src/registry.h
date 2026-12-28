@@ -18,7 +18,7 @@ struct EntityRecord {
     uint32_t generation = 0;
     std::string profile;
     std::string ownerResource;
-    std::string ownerEntityKey;
+    std::string ownerKey;
     RegistrationSource source = RegistrationSource::Discovery;
     std::map<std::string, std::map<std::string, std::string>> metadata;
 };
@@ -31,7 +31,7 @@ public:
     bool Contains(int32_t id) const;
     bool Get(int32_t id, EntityRecord& result) const;
     bool GetByKey(const std::string& entityKey, EntityRecord& result) const;
-    bool SetOwner(const std::string& entityKey, const std::string& ownerEntityKey);
+    bool SetOwner(const std::string& entityKey, const std::string& ownerKey);
     bool ClearOwner(const std::string& entityKey);
     std::vector<EntityRecord> Snapshot() const;
     size_t Count() const;
