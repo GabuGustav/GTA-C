@@ -88,6 +88,14 @@ verify(entityCore.create_vehicle_condition(conditionKey, conditionOwner, "lapd1"
     "duplicate vehicle condition key rejected");
 verify(entityCore.set_vehicle_condition_value(conditionKey, "engine_health", 247.5) === true,
     "vehicle engine-health snapshot accepted");
+verify(entityCore.set_vehicle_condition_value(conditionKey, "engine_health", -4000) === true,
+    "negative GTA IV engine health accepted");
+verify(entityCore.set_vehicle_condition_value(conditionKey, "engine_health", -4000.1) === false,
+    "engine health below GTA IV native range rejected");
+verify(entityCore.set_vehicle_condition_value(conditionKey, "engine_health", 247.5) === true,
+    "engine health can reflect an authoritative repair outside total loss");
+verify(entityCore.set_vehicle_condition_value(conditionKey, "tank_health", -4000) === true,
+    "negative GTA IV tank health accepted");
 verify(entityCore.set_vehicle_condition_value(conditionKey, "damaged_doors", 2) === true,
     "vehicle component-damage count accepted");
 verify(entityCore.set_vehicle_condition_value(conditionKey, "engine_health", 1001) === false,
