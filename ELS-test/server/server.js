@@ -133,12 +133,15 @@ function ensureVehicleCondition(clientIndex, modelName) {
     return vehicleKey;
 }
 function cleanupPlayerVehicles(clientIndex) {
-    destroyById(playerSpawnedCars[clientIndex]);
+    let vehicleId = playerSpawnedCars[clientIndex];
+    destroyById(vehicleId);
     delete playerSpawnedCars[clientIndex];
-    delete vehicleConditionKeysById[playerSpawnedCars[clientIndex]];
-    delete vehicleOwnerById[playerSpawnedCars[clientIndex]];
+    if (vehicleId !== undefined) {
+        delete vehicleConditionKeysById[vehicleId];
+        delete vehicleOwnerById[vehicleId];
+        delete vehicleRecoveryTriggered[vehicleId];
+    }
     delete vehicleKeysByClient[clientIndex];
-    delete vehicleRecoveryTriggered[playerSpawnedCars[clientIndex]];
 }
 
 function spawnPoliceCarForClient(client, modelName, clientPos, clientHeading) {
