@@ -15,7 +15,6 @@
 
     <!-- Client resource scripts (not a native client module) -->
     <script src="client/livemod.js" type="client" language="javascript" />
-    <script src="client/vehicle_blips.js" type="client" language="javascript" />
     <script src="client/identity_storage_probe.js" type="client" language="javascript" />
     <script src="client/spawner.js" type="client" language="javascript" />
     <script src="client/patterns.js" type="client" language="javascript" />
