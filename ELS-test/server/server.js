@@ -113,11 +113,18 @@ function spawnPoliceCarForClient(client, modelName, clientPos, clientHeading) {
         p.z + 0.5
     );
 
-    // "| 0" sends the hash as a signed number. Without it, hashes of 2147483648 and up
-    // (lapd1, lapd3) reach the server as a broken model and no game can create the car.
-    let veh = gta.createVehicle(getModelHash(entry.model) | 0, spawnPos);
+    // Keep the Jenkins hash unsigned for catalogue/model-index comparisons, but pass
+    // the signed 32-bit representation to gta.createVehicle (required for hashes
+    // whose high bit is set, including lapd1 and lapd3).
+    let unsignedHash = getModelHash(entry.model);
+    let signedHash = getSignedModelHash(entry.model);
+    console.log("[ELS Server] Model hash | " + entry.model +
+        " | unsigned=" + unsignedHash + " | signed=" + signedHash);
+
+    let veh = gta.createVehicle(signedHash, spawnPos);
     if (!veh) {
-        console.log("[ELS Server] createVehicle failed for " + entry.model);
+        console.log("[ELS Server] createVehicle failed for " + entry.model +
+            " | signed_hash=" + signedHash);
         return;
     }
 

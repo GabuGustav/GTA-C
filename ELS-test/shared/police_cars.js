@@ -14,6 +14,12 @@ function getModelHash(name) {
     return hash >>> 0;
 }
 
+// GTA Connected's server vehicle creation path consumes a signed 32-bit model hash.
+// Keep getModelHash() unsigned for hash comparisons/model-index lookups.
+function getSignedModelHash(name) {
+    return getModelHash(name) | 0;
+}
+
 const POLICE_CATALOG = [
     // True Independent Addon LAPD Crown Vics (loaded via liveMods, never overwrite base cars)
     { model: "lapd1", label: "2000 Crown Vic LAPD (Addon Var 1)",          category: "Addon LAPD", addon: true,  slicktop: false },
@@ -28,7 +34,7 @@ const POLICE_CATALOG = [
     { model: "noose",      label: "NOOSE Cruiser",        category: "Base Game", addon: false, slicktop: false },
     { model: "polpatriot", label: "Police Patriot",       category: "Base Game", addon: false, slicktop: false },
     { model: "pstockade",  label: "Police Stockade",      category: "Base Game", addon: false, slicktop: false },
-    { model: "nstockade",  label: "NOOSE Enforcer",       category: "Base Game", addon: false, slicktop: false }
+    { model: "nstockade",  label: "NOOSE Enforcer",        category: "Base Game", addon: false, slicktop: false }
 ];
 
 const ELS_ALLOWED_MODELS = {};
@@ -43,8 +49,7 @@ function isELSVehicle(veh) {
     }
     if (typeof natives !== "undefined" && typeof natives.isCarModel === "function") {
         for (let i = 0; i < POLICE_CATALOG.length; i++) {
-            let signedHash = getModelHash(POLICE_CATALOG[i].model) | 0;
-            if (natives.isCarModel(veh, signedHash)) return true;
+            if (natives.isCarModel(veh, getSignedModelHash(POLICE_CATALOG[i].model))) return true;
         }
     }
     return false;
@@ -56,7 +61,8 @@ function isSlicktopVehicle(veh) {
         if (!POLICE_CATALOG[i].slicktop) continue;
         let hash = getModelHash(POLICE_CATALOG[i].model);
         if ((veh.modelIndex >>> 0) === hash) return true;
-        if (typeof natives !== "undefined" && typeof natives.isCarModel === "function" && natives.isCarModel(veh, hash | 0)) {
+        if (typeof natives !== "undefined" && typeof natives.isCarModel === "function" &&
+            natives.isCarModel(veh, getSignedModelHash(POLICE_CATALOG[i].model))) {
             return true;
         }
     }
