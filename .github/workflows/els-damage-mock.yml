@@ -9,14 +9,14 @@ on:
       - "ELS-test/client/controls.js"
       - "ELS-test/server/server.js"
       - "ELS-test/meta.xml"
-      - "ELS-test/client/controls.js"
-      - "ELS-test/server/server.js"
-      - "ELS-test/meta.xml"
       - "ELS-test/tests/**"
       - ".github/workflows/els-damage-mock.yml"
   pull_request:
     paths:
       - "ELS-test/client/damage.js"
+      - "ELS-test/client/controls.js"
+      - "ELS-test/server/server.js"
+      - "ELS-test/meta.xml"
       - "ELS-test/tests/**"
       - ".github/workflows/els-damage-mock.yml"
   workflow_dispatch:
