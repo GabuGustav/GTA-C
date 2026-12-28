@@ -83,7 +83,6 @@ RegistrationResult EntityRegistry::Discover(int32_t id,const std::string& profil
 bool EntityRegistry::RemoveLocked(int32_t id) {
     auto it=m_entities.find(id);
     if(it==m_entities.end()) return false;
-    const std::string removedKey=it->second.entityKey;
     m_entitiesByKey.erase(removedKey);
     m_entities.erase(it);
     return true;
