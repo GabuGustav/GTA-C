@@ -1,6 +1,6 @@
 # Reusable Entity Module — Architecture and Implementation Plan
 
-Status: M1 bootstrap loaded and API-called successfully on the user's GTA Connected server; M2 entity registry implementation is in progress.
+Status: M1 and M2 verified by the user on GTA Connected 1.7.3. M3 identity foundation implemented in source; Windows build, CTest, and server smoke verification are pending.
 Working branch: `feature/reusable-entity-module`
 Base branch: `modules`
 
@@ -56,7 +56,7 @@ A resource that creates an entity calls the module to register it, supplying the
 ### Script-driven discovery
 A server resource periodically enumerates entities through documented GTAC server APIs and submits newly discovered or changed entities to the module. The documented `getElementsByType(int elementType)` function is available on both server and client. For GTA IV, the documented element constants include `ELEMENT_PED = 30` and `ELEMENT_VEHICLE = 142`; `ELEMENT_PED` is the base ped type, so player peds are part of the ped hierarchy. The target 1.7.3 runtime behavior and whether ambient traffic peds/vehicles are represented in the server element collection still require in-game verification. This is the intended route for ambient traffic, pedestrians, and vehicles created outside a specific resource. Do not rely on `getPeds()` as a server API: its dedicated function page labels it client-only.
 
-The module maintains the registry and deduplicates registrations. Use the documented server/client `element.id` as the initial identity candidate: it is a read-only `int` shared across element types, and the wiki states IDs are not recycled. Never use a raw C++ pointer as entity identity. The registry currently accepts signed 32-bit IDs to match the documented property type. Before integrating discovery, verify IDs remain consistent between server and streamed client representations in the target runtime; also account for resource ownership, dimension, and destruction. The GTA Connected Native Multiplayer documentation says `element.id` is unavailable in native multiplayer mode, so verify the server's configured mode before using this identity source.
+The module maintains the registry and deduplicates registrations. Use the documented server/client `element.id` as the runtime lookup candidate: it is a read-only `int` shared across element types, and the wiki states IDs are not recycled. Never use a raw C++ pointer as entity identity. The registry accepts signed 32-bit IDs to match the documented property type. The runtime ID is only a lookup handle. Each live registration receives a UUIDv4 EntityCore primary key (`entity_key`) and a per-runtime-ID generation counter. `(runtime_id, generation)` distinguishes lifetimes if an ID is reused, while `entity_key` is the opaque key resources can persist and reference. Unregistering removes the active record but retains that runtime ID's generation counter until module unload. A new registration of the same runtime ID gets a higher generation and a new UUID. EntityCore does not increment or allocate GTA Connected element IDs. Before integrating discovery, verify IDs remain consistent between server and streamed client representations in the target runtime; also account for resource ownership, dimension, and destruction. The GTA Connected Native Multiplayer documentation says `element.id` is unavailable in native multiplayer mode, so verify the server's configured mode before using this identity source.
 
 ## 5. State model
 
@@ -133,7 +133,7 @@ The module should report capabilities and support graceful fallback where an opt
 The API should provide categories of operations rather than expose internal implementation details:
 
 - Module/version/capability inspection.
-- Entity registration, discovery update, lookup, and unregister.
+- Entity registration, discovery update, lookup, and unregister.\n- Stable EntityCore primary keys and runtime-ID generations.\n- Entity-to-entity owner references using `owner_entity_key` as an in-memory foreign key, with dangling references cleared when an owner is removed.
 - Entity profile and metadata operations.
 - State category/state/transition lookup and registration.
 - State transition request and validation.
@@ -180,7 +180,7 @@ Release artifacts will be provided separately for Windows x64 and Linux x64. The
 - Load on the user's GTA Connected server and call functions from a test resource.
 - User-provided server log confirms module registration, version 0.1.0-dev, API version 1, and successful resource startup.
 
-### M2 — Entity registry (implementation committed; verification pending)
+### M2 — Entity registry (verified by user)
 - Register/unregister synthetic entity identities.
 - Distinguish resource-owned registration from discovery-owned records.
 - Prevent discovery from overwriting explicit registrations.
@@ -213,7 +213,7 @@ No release is considered complete until Windows x64 and Linux x64 builds are pro
 - Exact server 1.7.3 module `src` path convention and XML shape.
 - Current SDK ABI/version compatibility with server 1.7.3.
 - Exact script argument types, object/array marshalling, and callback error behavior.
-- Runtime confirmation that server/client element IDs identify the same streamed entity on GTA IV server/client 1.7.3, plus lifecycle handling on destruction.
+- Runtime confirmation that server/client element IDs identify the same streamed entity on GTA IV server/client 1.7.3, plus lifecycle handling on destruction.\n- Decide how resources restore externally persisted entity keys after module/server restart; a generated runtime UUID alone does not make a player-ped or ambient vehicle identity persistent across restarts. Persistent player/account IDs must remain distinct from transient player-ped records.
 - Runtime behavior of server-side `getElementsByType(ELEMENT_PED)` and `getElementsByType(ELEMENT_VEHICLE)` on GTA IV server 1.7.3, especially coverage of ambient traffic peds/vehicles.
 - Exact client APIs/natives for sampling and applying each on-foot locomotion/combat state.
 - Whether any supported server callback can replace resource-driven scheduling.
