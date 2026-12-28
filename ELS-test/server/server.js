@@ -57,7 +57,6 @@ addEventHandler("OnElementDestroy", function(event, element) {
         " | removed_from_registry=" + removed);
 });
 
-const DEFAULT_SPAWN_POS_UNUSED = null;
 
 function ensurePlayerSpawned(client, customPos, customHeading) {
     if (client.player) return client.player;
