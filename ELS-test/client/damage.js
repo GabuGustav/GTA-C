@@ -113,3 +113,17 @@ var ELS_DAMAGE = (function () {
 addCommandHandler("elsdamagemock", function () {
     ELS_DAMAGE.runMockTest();
 });
+function sampleOwnedVehicle() {
+    try {
+        if (!localPlayer || !localPlayer.vehicle) return;
+        let vehicle = localPlayer.vehicle;
+        let health = readHealth(vehicle, natives);
+        let doors = readDoors(vehicle, natives);
+        triggerNetworkEvent("els:vehicleDamageSnapshot", vehicle.id, health.body, health.engine, health.tank, doors);
+    } catch (error) {
+        console.log("[ELS Damage] Snapshot failed: " + error);
+    }
+}
+
+setInterval(sampleOwnedVehicle, 1500);
+
