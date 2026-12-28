@@ -6,8 +6,8 @@
 var ELS_DAMAGE = (function () {
     var HEALTH_FIELDS = [
         { key: "body", get: "getCarHealth", set: "setCarHealth", baseline: 1000 },
-        { key: "engine", get: "getEngineHealth", set: "setEngineHealth" },
-        { key: "tank", get: "getPetrolTankHealth", set: "setPetrolTankHealth" }
+        { key: "engine", get: "getEngineHealth", set: "setEngineHealth", baseline: 1000 },
+        { key: "tank", get: "getPetrolTankHealth", set: "setPetrolTankHealth", baseline: 1000 }
     ];
     var HEALTH_TOLERANCE = 0.5;
     var cars = {};
@@ -117,6 +117,8 @@ function sampleOwnedVehicle() {
     try {
         if (!localPlayer || !localPlayer.vehicle) return;
         let vehicle = localPlayer.vehicle;
+        // DBRP's authoritative model: only the current vehicle syncer reports state.
+        if (!vehicle.isSyncer) return;
         let health = readHealth(vehicle, natives);
         let doors = readDoors(vehicle, natives);
         triggerNetworkEvent("els:vehicleDamageSnapshot", vehicle.id, health.body, health.engine, health.tank, doors);
