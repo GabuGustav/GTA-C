@@ -24,6 +24,7 @@ struct EntityRecord {
 };
 class EntityRegistry {
 public:
+    static std::string GenerateKey();
     RegistrationResult RegisterExplicit(int32_t id, const std::string& profile, const std::string& ownerResource);
     RegistrationResult Discover(int32_t id, const std::string& profile);
     bool Unregister(int32_t id);
@@ -44,7 +45,6 @@ private:
     static bool IsValidResourceName(const std::string& value);
     static bool IsValidMetadataName(const std::string& value);
     static bool IsValidMetadataValue(const std::string& value);
-    static std::string GenerateEntityKey();
     RegistrationResult InsertNew(int32_t id, const std::string& profile, const std::string& ownerResource, RegistrationSource source);
     bool RemoveLocked(int32_t id);
     mutable std::mutex m_mutex;
