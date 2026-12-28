@@ -62,13 +62,13 @@ int main() {
     CHECK(conditions.SetValue(vehicleKey,"engine_health",247.5));
     CHECK(conditions.SetValue(vehicleKey,"engine_health",-4000.0));
     CHECK(!conditions.SetValue(vehicleKey,"engine_health",-4000.1));
+    CHECK(conditions.SetValue(vehicleKey,"engine_health",-1.0));
     CHECK(conditions.SetValue(vehicleKey,"engine_health",247.5));
     CHECK(conditions.SetValue(vehicleKey,"tank_health",-4000.0));
     CHECK(conditions.SetValue(vehicleKey,"tank_health",900.0));
     CHECK(conditions.SetValue(vehicleKey,"damaged_doors",2.0));
     CHECK(!conditions.SetValue(vehicleKey,"engine_health",1001.0));
     CHECK(!conditions.SetValue(vehicleKey,"unknown_field",1.0));
-    CHECK(conditions.SetValue(vehicleKey,"engine_health",-1.0));
     CHECK(conditions.Get(vehicleKey,condition)&&condition.values.at("engine_health")==247.5);
     CHECK(conditions.SetStatus(vehicleKey,"total_loss"));
     CHECK(!conditions.SetValue(vehicleKey,"engine_health",500.0));
