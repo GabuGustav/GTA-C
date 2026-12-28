@@ -54,7 +54,7 @@ Support two registration paths:
 A resource that creates an entity calls the module to register it, supplying the entity's stable server-side identity, entity profile, owner/authority context, and resource metadata.
 
 ### Script-driven discovery
-A server resource periodically enumerates entities through documented GTAC server APIs and submits newly discovered or changed entities to the module. The documented `getElementsByType(int elementType)` function is available on both server and client; the server function list also includes `getElements` and element type/property access. The specific type constants and GTA IV 1.7.3 runtime behavior must still be verified in the target server. This is the intended route for ambient traffic, pedestrians, and vehicles created outside a specific resource. Do not rely on `getPeds()` as a server API: its dedicated function page labels it client-only.
+A server resource periodically enumerates entities through documented GTAC server APIs and submits newly discovered or changed entities to the module. The documented `getElementsByType(int elementType)` function is available on both server and client. For GTA IV, the documented element constants include `ELEMENT_PED = 30` and `ELEMENT_VEHICLE = 142`; `ELEMENT_PED` is the base ped type, so player peds are part of the ped hierarchy. The target 1.7.3 runtime behavior and whether ambient traffic peds/vehicles are represented in the server element collection still require in-game verification. This is the intended route for ambient traffic, pedestrians, and vehicles created outside a specific resource. Do not rely on `getPeds()` as a server API: its dedicated function page labels it client-only.
 
 The module maintains the registry and deduplicates registrations. Entity identity must be based on a verified stable GTAC identity, not a raw C++ pointer or an assumed ID format. Identity lifetime, reuse, resource ownership, dimension, and destruction handling require API verification before implementation.
 
@@ -209,7 +209,7 @@ No release is considered complete until Windows x64 and Linux x64 builds are pro
 - Current SDK ABI/version compatibility with server 1.7.3.
 - Exact script argument types, object/array marshalling, and callback error behavior.
 - Stable GTAC element identity and lifecycle semantics for peds/vehicles.
-- Exact element type constants and runtime behavior of server-side `getElementsByType` for peds and vehicles on GTA IV server 1.7.3.
+- Runtime behavior of server-side `getElementsByType(ELEMENT_PED)` and `getElementsByType(ELEMENT_VEHICLE)` on GTA IV server 1.7.3, especially coverage of ambient traffic peds/vehicles.
 - Exact client APIs/natives for sampling and applying each on-foot locomotion/combat state.
 - Whether any supported server callback can replace resource-driven scheduling.
 - Cross-platform SDK/compiler/runtime dependencies and Linux ABI.
