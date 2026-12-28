@@ -87,3 +87,15 @@ Install places the resulting module in a modules directory relative to the chose
 The GalacticC SDK headers are vendored under sdk/ from the official gtaconnected/gtac-module-sdk repository. The vendored upstream headers need explicit standard-library includes on current MSVC/GCC toolchains (stddef.h for size_t, and stdint.h plus cstring for UUID types/comparison). The helper header also has two local integration corrections: its module context pointer is declared extern so all translation units share the same module context, with the single definition in src/main.cpp; and failed module registration clears that pointer to avoid leaving a dangling global. API callbacks must name their raw native-state parameter pState because the upstream SDK_ENDTRY macro refers to that identifier.
 
 The SDK license is retained at sdk/LICENSE.
+
+## Vehicle condition framework
+
+Vehicle condition records are separate from transient GTA Connected entity records. A resource supplies a persistent `vehicle_key`; it is not the runtime element ID or EntityCore `entity_key`. This keeps condition data available in the module while a live GTA element is temporarily absent. The module is in-memory: the owning resource must persist and rehydrate these records across module/server restarts.
+
+Server API:
+- `create_vehicle_condition(vehicle_key, owner_key, model)` creates an active record with default health and component-damage counters.
+- `set_vehicle_condition_value(vehicle_key, field, value)` updates one validated numeric measurement.
+- `get_vehicle_condition(vehicle_key)` returns the record or null.
+- `set_vehicle_condition_status(vehicle_key, "active" | "total_loss")` marks lifecycle state. `total_loss` is terminal; the record cannot be reactivated or modified afterward.
+
+Allowed fields: `engine_health`, `body_health`, `tank_health`, `dent_score`, `damaged_doors`, `damaged_panels`, `damaged_windows`, `damaged_tyres`. Health/dent values are limited to 0–1000; component counts are integer values 0–32. This is storage and validation, not a claim that every measurement is currently readable or restorable through GTA IV natives. Resources must sample only verified game APIs and persist the records themselves.
