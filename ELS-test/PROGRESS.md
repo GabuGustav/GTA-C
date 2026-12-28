@@ -55,7 +55,8 @@ Every one of these files must be a `<file type="client">` in meta.xml.
 - Runtime verification on GTA Connected 1.7.3 is still pending; repository changes alone do not establish client cache persistence semantics.
 
 ## Spawned vehicle map blip
-- Vehicle blips are now created server-side with the documented `gta.createBlipAttachedTo` function, avoiding the client runtime's `TypeError` for that function.
-- Each blip is restricted with `blip.setExistsFor(client, exists)` to the client who spawned the associated vehicle. Newly joined clients are explicitly excluded from existing owner blips.
-- Uses GTA IV radar icon `BLIP_COP_CAR` (ID 68), size 2, default colour. The blip follows the vehicle and is destroyed with it.
-- Runtime verification is pending in GTA Connected 1.7.3.
+- Removed server-created networked Blip elements after GTA Connected clients logged `CREATETHING: Failed to create element <id>` for those blips.
+- The server sends the existing targeted `els:vehicleSpawned` notification only to the vehicle owner.
+- The owner client waits for the server-created vehicle element to stream in, then calls the documented GTA IV native `natives.addBlipForCar(vehicle)` to create a local radar blip attached to that vehicle.
+- Local native blips are removed when replaced by the next owned vehicle and when ELS-test stops, using the documented GTA IV native `natives.removeBlip(handle)`.
+- This avoids network replication of Blip elements entirely. Runtime verification of local native creation is pending.
