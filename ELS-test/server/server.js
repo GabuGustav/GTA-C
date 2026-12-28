@@ -259,8 +259,17 @@ function getOrCreateProbePlayerKey(installationToken) {
         return { playerKey: identityProbeStore.players[installationToken], isNew: false };
     }
 
-    const playerKey = "rp-player-" +
-        String(identityProbeStore.nextPlayerNumber).padStart(6, "0");
+    if (!entityCoreAvailable || typeof entityCore.generate_key !== "function") {
+        console.log("[ELS Identity Probe] EntityCore.generate_key() is unavailable.");
+        return null;
+    }
+
+    const playerKey = entityCore.generate_key();
+    if (typeof playerKey !== "string" ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(playerKey)) {
+        console.log("[ELS Identity Probe] EntityCore returned an invalid UUID key.");
+        return null;
+    }
 
     identityProbeStore.players[installationToken] = playerKey;
     identityProbeStore.nextPlayerNumber++;
@@ -273,6 +282,36 @@ function getOrCreateProbePlayerKey(installationToken) {
     }
 
     return { playerKey: playerKey, isNew: true };
+}
+
+function bindProbePlayerEntity(client, playerKey, attempt) {
+    if (!entityCoreAvailable || !client) return;
+
+    const player = client.player;
+    if (!player) {
+        if (attempt < 6) {
+            setTimeout(function() {
+                bindProbePlayerEntity(client, playerKey, attempt + 1);
+            }, 500);
+        } else {
+            console.log("[ELS Identity Probe] Player ped did not become available for " + client.name);
+        }
+        return;
+    }
+
+    const discovery = entityCore.discover_entity(player.id, "player");
+    const record = entityCore.get_entity(player.id);
+    if (!record || !record.entity_key) {
+        console.log("[ELS Identity Probe] Could not resolve player entity | id=" + player.id +
+            " | discovery=" + discovery);
+        return;
+    }
+
+    const assigned = entityCore.set_entity_owner(record.entity_key, playerKey);
+    console.log("[ELS Identity Probe] Player entity association | id=" + player.id +
+        " | entity_key=" + record.entity_key +
+        " | player_key=" + playerKey +
+        " | assigned=" + assigned);
 }
 
 loadIdentityProbeStore();
@@ -294,6 +333,8 @@ addNetworkHandler("els:identityStorageProbe", function(client, installationToken
         " | connection_index=" + client.index +
         " | player_key=" + mapping.playerKey +
         " | newly_created=" + mapping.isNew);
+
+    bindProbePlayerEntity(client, mapping.playerKey, 0);
 
     triggerNetworkEvent("els:identityStorageProbeResult", client,
         mapping.playerKey, mapping.isNew);
