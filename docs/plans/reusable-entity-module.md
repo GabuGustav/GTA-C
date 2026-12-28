@@ -193,7 +193,12 @@ Release artifacts will be provided separately for Windows x64 and Linux x64. The
 - Run the included GTA Connected server resource smoke test against the new DLL using synthetic IDs.
 - Only after the synthetic API passes should a resource integrate real getElementsByType discovery and element-destruction cleanup.
 
-### M3 — On-foot state processing
+### M3 — Identity foundation and on-foot state processing
+- Add UUIDv4 EntityCore primary keys, per-runtime-ID generation counters, primary-key lookup/removal, and owner-key references.
+- Keep owner_key as a persistent principal foreign key, separate from the transient player-ped entity record. Resource/authentication/database layers validate that principal.
+- Verify re-registering a removed runtime ID creates a new entity_key and increments generation.
+- Verify owner_key survives player-ped/entity removal and rejects malformed/self references.
+- Build on Windows x64, run CTest, and run the expanded GTA Connected server smoke resource.
 - Implement sample ingestion and validation.
 - Implement locomotion and combat state representation.
 - Implement snapshots and state transition separation.
@@ -216,6 +221,7 @@ No release is considered complete until Windows x64 and Linux x64 builds are pro
 - Current SDK ABI/version compatibility with server 1.7.3.
 - Exact script argument types, object/array marshalling, and callback error behavior.
 - Runtime confirmation that server/client element IDs identify the same streamed entity on GTA IV server/client 1.7.3, plus lifecycle handling on destruction.
+- Define how resources restore externally persisted entity keys after a server/module restart. Generated UUIDs are stable for the record lifetime but are not automatically reattached to a rediscovered entity. Persistent player/account identity must remain separate from transient player-ped identity.
 - Decide how resources restore externally persisted entity keys after module/server restart; a generated runtime UUID alone does not make a player-ped or ambient vehicle identity persistent across restarts. Persistent player/account IDs must remain distinct from transient player-ped records.
 - Runtime behavior of server-side `getElementsByType(ELEMENT_PED)` and `getElementsByType(ELEMENT_VEHICLE)` on GTA IV server 1.7.3, especially coverage of ambient traffic peds/vehicles.
 - Exact client APIs/natives for sampling and applying each on-foot locomotion/combat state.
