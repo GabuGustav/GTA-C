@@ -133,7 +133,9 @@ The module should report capabilities and support graceful fallback where an opt
 The API should provide categories of operations rather than expose internal implementation details:
 
 - Module/version/capability inspection.
-- Entity registration, discovery update, lookup, and unregister.\n- Stable EntityCore primary keys and runtime-ID generations.\n- Entity-to-entity owner references using `owner_key` as an in-memory foreign key, with dangling references cleared when an owner is removed.
+- Entity registration, discovery update, lookup, and unregister.
+- Stable EntityCore primary keys and runtime-ID generations.
+- Entity-to-entity owner references using `owner_key` as an in-memory foreign key, with dangling references cleared when an owner is removed.
 - Entity profile and metadata operations.
 - State category/state/transition lookup and registration.
 - State transition request and validation.
@@ -213,7 +215,8 @@ No release is considered complete until Windows x64 and Linux x64 builds are pro
 - Exact server 1.7.3 module `src` path convention and XML shape.
 - Current SDK ABI/version compatibility with server 1.7.3.
 - Exact script argument types, object/array marshalling, and callback error behavior.
-- Runtime confirmation that server/client element IDs identify the same streamed entity on GTA IV server/client 1.7.3, plus lifecycle handling on destruction.\n- Decide how resources restore externally persisted entity keys after module/server restart; a generated runtime UUID alone does not make a player-ped or ambient vehicle identity persistent across restarts. Persistent player/account IDs must remain distinct from transient player-ped records.
+- Runtime confirmation that server/client element IDs identify the same streamed entity on GTA IV server/client 1.7.3, plus lifecycle handling on destruction.
+- Decide how resources restore externally persisted entity keys after module/server restart; a generated runtime UUID alone does not make a player-ped or ambient vehicle identity persistent across restarts. Persistent player/account IDs must remain distinct from transient player-ped records.
 - Runtime behavior of server-side `getElementsByType(ELEMENT_PED)` and `getElementsByType(ELEMENT_VEHICLE)` on GTA IV server 1.7.3, especially coverage of ambient traffic peds/vehicles.
 - Exact client APIs/natives for sampling and applying each on-foot locomotion/combat state.
 - Whether any supported server callback can replace resource-driven scheduling.
