@@ -36,6 +36,6 @@ Install places the resulting module in a `modules` directory relative to the cho
 
 ## SDK
 
-The GalacticC SDK headers are vendored under `sdk/` from the official `gtaconnected/gtac-module-sdk` repository. The helper header has one local integration correction: its module context pointer is declared `extern` so all translation units share the same module context, with the single definition in `src/main.cpp`.
+The GalacticC SDK headers are vendored under `sdk/` from the official `gtaconnected/gtac-module-sdk` repository. The vendored upstream headers need explicit standard-library includes on current MSVC/GCC toolchains (`<stddef.h>` for `size_t`, and `<stdint.h>` plus `<cstring>` for UUID types/comparison). The helper header also has two local integration corrections: its module context pointer is declared `extern` so all translation units share the same module context, with the single definition in `src/main.cpp`; and failed module registration clears that pointer to avoid leaving a dangling global. API callbacks must name their raw native-state parameter `pState` because the upstream `SDK_ENDTRY` macro refers to that identifier.
 
 The SDK license is retained at `sdk/LICENSE`.
