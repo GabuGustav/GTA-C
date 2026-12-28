@@ -60,3 +60,22 @@ Every one of these files must be a `<file type="client">` in meta.xml.
 - The owner client waits for the server-created vehicle element to stream in, then calls the documented GTA IV native `natives.addBlipForCar(vehicle)` to create a local radar blip attached to that vehicle.
 - Local native blips are removed when replaced by the next owned vehicle and when ELS-test stops, using the documented GTA IV native `natives.removeBlip(handle)`.
 - This avoids network replication of Blip elements entirely. Runtime verification of local native creation is pending.
+
+## Vehicle damage protection (initial integration)
+- Added `client/damage.js`, adapted from the public DBRP sirens damage guard.
+- Uses the same documented GTA IV natives used by DBRP: `getCarHealth`, `getEngineHealth`, `getPetrolTankHealth`, their corresponding setters, and `isCarDoorDamaged`.
+- Checks damage immediately before enabling real vehicle extras. If damage is detected, real extras stay off; existing script-rendered coronas/lights continue to operate.
+- If enabling an extra unexpectedly increases body/engine/tank health, the pre-toggle values are restored.
+- `/elsdamagemock` simulates an extra activation resetting all three health values and verifies that the original damaged values are restored.
+- Dent deformation sampling is intentionally not enabled yet: the current ELS vehicle catalogue has no verified per-model dent-point definitions. This prevents guessed sampling coordinates.
+- This is a protection/capture foundation. Persistent vehicle condition and recall integration follow the EntityCore vehicle-condition API branch and require the new module build.
+
+## Vehicle condition and recovery integration
+- ELS-test creates a stable EntityCore vehicle-condition record using the owner's persistent player key and a generated vehicle key. The key is separate from the live GTA element ID.
+- The client samples body, engine, petrol-tank health, and damaged-door count every 1.5 seconds for the server to validate and store in EntityCore.
+- Engine health at or below 250, but above zero, triggers one recovery move near the owner. It moves the same existing vehicle and does not repair it.
+- Engine health zero or `OnElementDestroy` marks the condition record `total_loss`; F4 recall refuses a total-loss record.
+- F4 requests a recall only when the owned vehicle is at least 100 metres away. The server moves the existing vehicle and does not create a replacement or call a repair API.
+- These paths require the updated EntityCore build from PR #15. The current EntityCore condition registry is in-memory; persistence across server/module restart is not implemented yet. The requested death/respawn test stays within one running server session.
+- Manual client mock: run `/elsdamagemock`. It simulates an ELS extra activation resetting body/engine/tank health and verifies restoration of the exact pre-toggle values.
+- Runtime verification is pending: run the mock, damage the owned car, die/respawn far away, F4 recall, and compare the logged damage snapshot before/after.

@@ -15,7 +15,7 @@ function setExtraCached(target, extra, turnOn) {
 
     try {
         // In GTA IV: false = ON, true = OFF
-        natives.turnOffVehicleExtra(target.handle, extra, !turnOn);
+        ELS_DAMAGE.toggleExtra(target.handle, extra, turnOn);
         state[extra] = turnOn;
     } catch (e) {
         if (!extraFailed) console.log("[ELS] turnOffVehicleExtra failed: " + e);
@@ -38,8 +38,12 @@ function getActiveLamps(target, stage) {
 
 function updateExtras(target) {
     let active = getActiveLamps(target, target.stage);
+    // Real GTA IV vehicle extras can reset health/dents when enabled. Never
+    // activate them on a damaged vehicle; script-rendered lights remain available.
+    let damaged = active.length > 0 && ELS_DAMAGE.isDamaged(target);
     for (let extra = 1; extra <= 9; extra++) {
-        setExtraCached(target, extra, active.indexOf(extra) !== -1);
+        let wanted = active.indexOf(extra) !== -1;
+        setExtraCached(target, extra, wanted && !damaged);
     }
 }
 

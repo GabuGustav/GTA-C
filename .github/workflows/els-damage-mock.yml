@@ -1,0 +1,40 @@
+name: ELS damage mock tests
+
+on:
+  push:
+    branches:
+      - feature/els-vehicle-damage
+    paths:
+      - "ELS-test/client/damage.js"
+      - "ELS-test/client/controls.js"
+      - "ELS-test/server/server.js"
+      - "ELS-test/meta.xml"
+      - "ELS-test/tests/**"
+      - ".github/workflows/els-damage-mock.yml"
+  pull_request:
+    paths:
+      - "ELS-test/client/damage.js"
+      - "ELS-test/client/controls.js"
+      - "ELS-test/server/server.js"
+      - "ELS-test/meta.xml"
+      - "ELS-test/tests/**"
+      - ".github/workflows/els-damage-mock.yml"
+  workflow_dispatch:
+
+jobs:
+  damage-mock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: node --check ELS-test/client/damage.js
+      - name: Server and ELS script syntax checks
+        run: |
+          node --check ELS-test/server/server.js
+          node --check ELS-test/client/lights.js
+          node --check ELS-test/client/controls.js
+      - name: Damage framework mock
+        run: node ELS-test/tests/damage_mock.test.js
