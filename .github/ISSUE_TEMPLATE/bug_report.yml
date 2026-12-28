@@ -59,6 +59,7 @@ body:
         - mexui
         - my_custom_car
         - My-gta-framework
+        - registry_smoke_resource
         - server_status
         - test
         - TrafficFlow
