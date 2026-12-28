@@ -113,19 +113,37 @@ var ELS_DAMAGE = (function () {
 addCommandHandler("elsdamagemock", function () {
     ELS_DAMAGE.runMockTest();
 });
-function sampleOwnedVehicle() {
+function sampleOwnedVehicles() {
     try {
-        if (!localPlayer || !localPlayer.vehicle) return;
-        let vehicle = localPlayer.vehicle;
-        // DBRP's authoritative model: only the current vehicle syncer reports state.
-        if (!vehicle.isSyncer) return;
-        let health = readHealth(vehicle, natives);
-        let doors = readDoors(vehicle, natives);
-        triggerNetworkEvent("els:vehicleDamageSnapshot", vehicle.id, health.body, health.engine, health.tank, doors);
+        // Like DBRP, inspect all streamed ELS vehicles and let only each vehicle's
+        // current syncer report. The server independently verifies that sender.
+        let vehicles = getVehicles();
+        for (let i = 0; i < vehicles.length; i++) {
+            let vehicle = vehicles[i];
+            if (!vehicle || vehicle.id < 0 || !vehicle.isSyncer || !isELSVehicle(vehicle)) continue;
+            let health = readHealth(vehicle, natives);
+            let doors = readDoors(vehicle, natives);
+            triggerNetworkEvent("els:vehicleDamageSnapshot", vehicle.id,
+                health.body, health.engine, health.tank, doors);
+        }
     } catch (error) {
         console.log("[ELS Damage] Snapshot failed: " + error);
     }
 }
 
-setInterval(sampleOwnedVehicle, 1500);
+addNetworkHandler("els:vehicleDamageState", function(vehicleId, body, engine, tank, doors) {
+    try {
+        let vehicle = getElementFromId(vehicleId);
+        if (!vehicle || vehicle.id < 0 || vehicle.isSyncer) return;
+        // Apply authoritative health to this client's local copy only. This is
+        // the DBRP custom-sync correction; it does not alter the server record.
+        if (typeof body === "number" && Number.isFinite(body)) natives.setCarHealth(vehicle, body);
+        if (typeof engine === "number" && Number.isFinite(engine)) natives.setEngineHealth(vehicle, engine);
+        if (typeof tank === "number" && Number.isFinite(tank)) natives.setPetrolTankHealth(vehicle, tank);
+    } catch (error) {
+        console.log("[ELS Damage] Shared damage apply failed: " + error);
+    }
+});
+
+setInterval(sampleOwnedVehicles, 500);
 
