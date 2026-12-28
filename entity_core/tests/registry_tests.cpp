@@ -23,8 +23,9 @@ int main() {
     CHECK(r.Discover(7,"vehicle")==RegistrationResult::Updated);
     EntityRecord vehicleRecord; CHECK(r.Get(7,vehicleRecord));
     CHECK(vehicleRecord.generation==1 && !vehicleRecord.entityKey.empty() && vehicleRecord.entityKey!=firstKey);
-    CHECK(r.SetOwner(vehicleRecord.entityKey,firstKey));
-    CHECK(r.Get(7,vehicleRecord) && vehicleRecord.ownerEntityKey==firstKey);
+    const std::string playerKey = "7f1d2a90-4d18-4f7d-8b4c-11a7aaf0c001";
+    CHECK(r.SetOwner(vehicleRecord.entityKey,playerKey));
+    CHECK(r.Get(7,vehicleRecord) && vehicleRecord.ownerKey==playerKey);
     CHECK(!r.SetOwner(firstKey,firstKey));
     CHECK(!r.SetOwner(vehicleRecord.entityKey,"missing-owner-key"));
     CHECK(r.Get(7,record)&&record.profile=="vehicle"&&record.source==RegistrationSource::Discovery);
