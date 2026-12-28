@@ -11,11 +11,11 @@ bool CheckArgumentCount(Galactic3D::Interfaces::INativeState* pState,int32_t act
     return false;
 }
 void FillEntityValue(const EntityRecord& record,SDK::DictionaryValue& result) {
-    SDK::NumberValue id(record.id);
+    SDK::StringValue entityKey(record.entityKey.c_str());\n    SDK::NumberValue id(record.id);\n    SDK::NumberValue generation(record.generation);\n    SDK::StringValue ownerEntityKey(record.ownerEntityKey.c_str());
     SDK::StringValue profile(record.profile.c_str());
     SDK::StringValue owner(record.ownerResource.c_str());
     SDK::StringValue source(RegistrationSourceName(record.source));
-    result.Set("id",id); result.Set("profile",profile); result.Set("owner_resource",owner);
+    result.Set("entity_key",entityKey); result.Set("id",id); result.Set("generation",generation);\n    result.Set("owner_entity_key",ownerEntityKey); result.Set("profile",profile); result.Set("owner_resource",owner);
     result.Set("registration_source",source);
     SDK::DictionaryValue metadata;
     for(const auto& resourceEntry:record.metadata) {
@@ -79,6 +79,38 @@ bool GetEntity(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) 
     SDK::DictionaryValue result; FillEntityValue(record,result); state.Return(result); return true;
     SDK_ENDTRY;
 }
+
+bool GetEntityByKey(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
+    SDK_TRY;
+    if(!CheckArgumentCount(pState,argc,1,"get_entity_by_key")) return false;
+    SDK::State state(pState); size_t n=0; const char* p=state.CheckString(0,&n); std::string key(p,n);
+    EntityRecord record;
+    if(!Registry().GetByKey(key,record)) { SDK::NullValue result; state.Return(result); return true; }
+    SDK::DictionaryValue result; FillEntityValue(record,result); state.Return(result); return true;
+    SDK_ENDTRY;
+}
+bool UnregisterEntityByKey(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
+    SDK_TRY;
+    if(!CheckArgumentCount(pState,argc,1,"unregister_entity_by_key")) return false;
+    SDK::State state(pState); size_t n=0; const char* p=state.CheckString(0,&n); std::string key(p,n);
+    SDK::BooleanValue result(Registry().UnregisterByKey(key)); state.Return(result); return true;
+    SDK_ENDTRY;
+}
+bool SetEntityOwner(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
+    SDK_TRY;
+    if(!CheckArgumentCount(pState,argc,2,"set_entity_owner")) return false;
+    SDK::State state(pState); size_t n=0; const char* p=state.CheckString(0,&n); std::string key(p,n);
+    p=state.CheckString(1,&n); std::string ownerKey(p,n);
+    SDK::BooleanValue result(Registry().SetOwner(key,ownerKey)); state.Return(result); return true;
+    SDK_ENDTRY;
+}
+bool ClearEntityOwner(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
+    SDK_TRY;
+    if(!CheckArgumentCount(pState,argc,1,"clear_entity_owner")) return false;
+    SDK::State state(pState); size_t n=0; const char* p=state.CheckString(0,&n); std::string key(p,n);
+    SDK::BooleanValue result(Registry().ClearOwner(key)); state.Return(result); return true;
+    SDK_ENDTRY;
+}
 bool ListEntities(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
     SDK_TRY;
     if(!CheckArgumentCount(pState,argc,0,"list_entities")) return false;
@@ -136,7 +168,7 @@ void RegisterApi() {
     SDK::RegisterFunction("discover_entity",DiscoverEntity);
     SDK::RegisterFunction("unregister_entity",UnregisterEntity);
     SDK::RegisterFunction("has_entity",HasEntity);
-    SDK::RegisterFunction("get_entity",GetEntity);
+    SDK::RegisterFunction("get_entity",GetEntity);\n    SDK::RegisterFunction("get_entity_by_key",GetEntityByKey);\n    SDK::RegisterFunction("unregister_entity_by_key",UnregisterEntityByKey);\n    SDK::RegisterFunction("set_entity_owner",SetEntityOwner);\n    SDK::RegisterFunction("clear_entity_owner",ClearEntityOwner);
     SDK::RegisterFunction("list_entities",ListEntities);
     SDK::RegisterFunction("entity_count",EntityCount);
     SDK::RegisterFunction("set_metadata",SetMetadata);
