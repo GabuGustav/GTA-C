@@ -1,6 +1,6 @@
 # Reusable Entity Module — Architecture and Implementation Plan
 
-Status: M1 and M2 verified by the user on GTA Connected 1.7.3. M3 identity foundation implemented in source; Windows x64 and Linux x64 builds plus CTest pass in GitHub Actions; updated GTA Connected server smoke verification is pending.
+Status: M1 and M2 verified by the user on GTA Connected 1.7.3. M3 entity-key/owner-key foundation is implemented; Windows x64 and Linux x64 builds plus CTest passed in GitHub Actions. ELS-test now contains an account-free client/server file-persistence probe on the `resources` branch; in-game reconnect/restart verification is pending.
 Working branch: `feature/reusable-entity-module`
 Base branch: `modules`
 
@@ -136,6 +136,7 @@ The API should provide categories of operations rather than expose internal impl
 - Entity registration, discovery update, lookup, and unregister.
 - Stable EntityCore primary keys and runtime-ID generations.
 - Persistent principal owner-key references (`owner_key`) that can serve as a foreign key to a player/account table; they are deliberately independent of transient player-ped records.
+- EntityCore does not own player authentication, installation-token storage, or general filesystem persistence. Those belong to a server resource or dedicated persistence layer.
 - Entity profile and metadata operations.
 - State category/state/transition lookup and registration.
 - State transition request and validation.
@@ -145,6 +146,13 @@ The API should provide categories of operations rather than expose internal impl
 - Diagnostics and counters.
 
 Exact function names, signatures, argument types, return contracts, namespace, and compatibility guarantees will be specified only after verifying the SDK's argument semantics and the GTAC server scripting environment. Avoid committing an unverified API surface prematurely.
+
+### Account-free player identity and persistence boundary
+The target RP server has no player accounts. A player's display name is mutable, while the GTAC `Client` handle and player-ped element are connection/session scoped. A candidate account-free identity is a server-side persistent `player_key` mapped to a client installation token. The token is only a recognition hint: it is client-controlled, can be copied/replayed/edited/deleted, and does not prove that the same human returned. IP address and display name are not substitutes for authentication.
+
+GTA Connected's documented `saveTextFile`/`loadTextFile` functions are available on both client and server, and resource file paths are jailed to the calling resource. Server-only resource files are not accessible to clients through normal resource access. Therefore the server resource can persist a JSON mapping privately without adding a generic file-writing function to EntityCore. The client resource may persist an installation token in its own resource-local storage, but its exact on-disk location and survival across client/resource updates must be measured in the target runtime. The module remains an in-memory entity registry and accepts persistent keys from trusted server-side resource logic; it must not expose arbitrary filesystem access.
+
+ELS-test has a diagnostic probe that writes/reads a client-side token, sends it to the server, and maps it to a server-generated `rp-player-XXXXXX` key stored in a server-side JSON file. This is deliberately a persistence/transport experiment, not production authentication. Runtime verification must include reconnect, client restart, resource restart, and server restart. A copied token should be tested to demonstrate that it clones the same installation identity; the system must not describe this as secure human identity.
 
 ## 10. Build and release targets
 
@@ -221,7 +229,9 @@ No release is considered complete until Windows x64 and Linux x64 builds are pro
 - Current SDK ABI/version compatibility with server 1.7.3.
 - Exact script argument types, object/array marshalling, and callback error behavior.
 - Runtime confirmation that server/client element IDs identify the same streamed entity on GTA IV server/client 1.7.3, plus lifecycle handling on destruction.
-- Define how resources restore externally persisted entity keys after a server/module restart. Generated UUIDs are stable for the record lifetime but are not automatically reattached to a rediscovered entity. Persistent player/account identity must remain separate from transient player-ped identity.
+- Define how resources restore externally persisted entity keys after a server/module restart. Generated UUIDs are stable for the record lifetime but are not automatically reattached to a rediscovered entity. Persistent player identity must remain separate from transient player-ped identity.
+- Run the ELS-test identity storage probe on GTA Connected 1.7.3 and record whether the client-side resource file survives reconnect, client restart, and resource update; confirm the server-side JSON survives resource and server restart.
+- Inspect the actual GTA Connected client storage facility the user has observed, if distinct from resource file functions, and document its exact API and persistence semantics before using it.
 - Runtime behavior of server-side `getElementsByType(ELEMENT_PED)` and `getElementsByType(ELEMENT_VEHICLE)` on GTA IV server 1.7.3, especially coverage of ambient traffic peds/vehicles.
 - Exact client APIs/natives for sampling and applying each on-foot locomotion/combat state.
 - Whether any supported server callback can replace resource-driven scheduling.
