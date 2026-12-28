@@ -11,6 +11,15 @@ namespace EntityCore {
 namespace {
 constexpr size_t kMaxProfileLength=64, kMaxResourceNameLength=128, kMaxMetadataNameLength=128, kMaxMetadataValueLength=2048;
 bool HasNoEmbeddedNull(const std::string& value) { return value.find('\\0')==std::string::npos; }
+bool IsUuidKey(const std::string& value) {
+    if(value.size()!=36) return false;
+    for(size_t i=0;i<value.size();++i) {
+        if(i==8||i==13||i==18||i==23) { if(value[i]!='-') return false; continue; }
+        const char c=value[i];
+        if(!((c>='0'&&c<='9')||(c>='a'&&c<='f')||(c>='A'&&c<='F'))) return false;
+    }
+    return true;
+}
 }
 const char* RegistrationResultName(RegistrationResult r) {
     switch(r) {
@@ -83,7 +92,7 @@ RegistrationResult EntityRegistry::Discover(int32_t id,const std::string& profil
 bool EntityRegistry::RemoveLocked(int32_t id) {
     auto it=m_entities.find(id);
     if(it==m_entities.end()) return false;
-    m_entitiesByKey.erase(removedKey);
+    const std::string removedKey=it->second.entityKey;\n    m_entitiesByKey.erase(removedKey);
     m_entities.erase(it);
     return true;
 }
