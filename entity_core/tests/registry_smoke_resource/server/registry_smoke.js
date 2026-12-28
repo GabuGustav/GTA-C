@@ -8,8 +8,8 @@ function verify(condition, description) {
 }
 
 var baselineCount = entityCore.entity_count();
-var explicitId = 4294967000;
-var discoveredId = 4294967001;
+var explicitId = 2000000000;
+var discoveredId = 2000000001;
 var resourceName = "entity_core_registry_smoke";
 
 verify(entityCore.register_entity(explicitId, "ped", resourceName) === "registered",

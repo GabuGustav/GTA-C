@@ -35,3 +35,6 @@ jobs:
 
       - name: Build
         run: cmake --build entity_core/build/${{ matrix.platform }} --config Release --parallel
+
+      - name: Test registry
+        run: ctest --test-dir entity_core/build/${{ matrix.platform }} -C Release --output-on-failure

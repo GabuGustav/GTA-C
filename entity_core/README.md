@@ -12,7 +12,7 @@ A reusable GTA Connected server native module for entity registration, metadata,
 
 ## Entity registry API
 
-All entity identities are unsigned 32-bit IDs supplied by the server resource. The module stores identity and metadata; it does not dereference GTA Connected elements or enumerate the server world itself.
+All entity identities are signed 32-bit integer IDs supplied by the server resource. The module stores identity and metadata; it does not dereference GTA Connected elements or enumerate the server world itself.
 
 - register_entity(id, profile, owner_resource)
   - Explicitly registers a resource-created entity.
@@ -33,7 +33,7 @@ All entity identities are unsigned 32-bit IDs supplied by the server resource. T
 
 Entity dictionaries contain id, profile, owner_resource, registration_source, and a nested metadata dictionary. Metadata is isolated by resource namespace so independent resources do not overwrite each other's keys.
 
-Input limits: profile names up to 64 bytes; resource/metadata namespaces and keys up to 128 bytes; metadata values up to 2048 bytes. Empty profiles, resource names, namespaces, and keys are rejected. Entity ID zero is not specially reserved by the registry. IDs are currently accepted as unsigned 32-bit values; this range still needs confirmation against the target server's element IDs.
+Input limits: profile names up to 64 bytes; resource/metadata namespaces and keys up to 128 bytes; metadata values up to 2048 bytes. Empty profiles, resource names, namespaces, and keys are rejected. Entity ID zero is not specially reserved by the registry. IDs are currently accepted as signed 32-bit integer values; this range still needs confirmation against the target server's element IDs.
 
 The module cannot infer which resource made a native-module call. The server resource must enforce resource-specific authorization before calling unregister or metadata functions. Discovery and destruction scanning also remain the responsibility of the server resource.
 

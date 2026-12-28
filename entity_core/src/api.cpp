@@ -40,7 +40,7 @@ bool Ready(Galactic3D::Interfaces::INativeState* pState,int32_t,void*) {
 bool RegisterEntity(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
     SDK_TRY;
     if(!CheckArgumentCount(pState,argc,3,"register_entity")) return false;
-    SDK::State state(pState); uint32_t id=0; state.CheckNumber(0,id);
+    SDK::State state(pState); int32_t id=0; state.CheckNumber(0,id);
     size_t n=0; const char* p=state.CheckString(1,&n); std::string profile(p,n);
     p=state.CheckString(2,&n); std::string owner(p,n);
     SDK::StringValue result(RegistrationResultName(Registry().RegisterExplicit(id,profile,owner)));
@@ -50,7 +50,7 @@ bool RegisterEntity(Galactic3D::Interfaces::INativeState* pState,int32_t argc,vo
 bool DiscoverEntity(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
     SDK_TRY;
     if(!CheckArgumentCount(pState,argc,2,"discover_entity")) return false;
-    SDK::State state(pState); uint32_t id=0; state.CheckNumber(0,id);
+    SDK::State state(pState); int32_t id=0; state.CheckNumber(0,id);
     size_t n=0; const char* p=state.CheckString(1,&n); std::string profile(p,n);
     SDK::StringValue result(RegistrationResultName(Registry().Discover(id,profile)));
     state.Return(result); return true;
@@ -59,21 +59,21 @@ bool DiscoverEntity(Galactic3D::Interfaces::INativeState* pState,int32_t argc,vo
 bool UnregisterEntity(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
     SDK_TRY;
     if(!CheckArgumentCount(pState,argc,1,"unregister_entity")) return false;
-    SDK::State state(pState); uint32_t id=0; state.CheckNumber(0,id);
+    SDK::State state(pState); int32_t id=0; state.CheckNumber(0,id);
     SDK::BooleanValue result(Registry().Unregister(id)); state.Return(result); return true;
     SDK_ENDTRY;
 }
 bool HasEntity(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
     SDK_TRY;
     if(!CheckArgumentCount(pState,argc,1,"has_entity")) return false;
-    SDK::State state(pState); uint32_t id=0; state.CheckNumber(0,id);
+    SDK::State state(pState); int32_t id=0; state.CheckNumber(0,id);
     SDK::BooleanValue result(Registry().Contains(id)); state.Return(result); return true;
     SDK_ENDTRY;
 }
 bool GetEntity(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
     SDK_TRY;
     if(!CheckArgumentCount(pState,argc,1,"get_entity")) return false;
-    SDK::State state(pState); uint32_t id=0; state.CheckNumber(0,id);
+    SDK::State state(pState); int32_t id=0; state.CheckNumber(0,id);
     EntityRecord record;
     if(!Registry().Get(id,record)) { SDK::NullValue result; state.Return(result); return true; }
     SDK::DictionaryValue result; FillEntityValue(record,result); state.Return(result); return true;
@@ -100,7 +100,7 @@ bool EntityCount(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*
 bool SetMetadata(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
     SDK_TRY;
     if(!CheckArgumentCount(pState,argc,4,"set_metadata")) return false;
-    SDK::State state(pState); uint32_t id=0; state.CheckNumber(0,id);
+    SDK::State state(pState); int32_t id=0; state.CheckNumber(0,id);
     size_t n=0; const char* p=state.CheckString(1,&n); std::string ns(p,n);
     p=state.CheckString(2,&n); std::string key(p,n);
     p=state.CheckString(3,&n); std::string value(p,n);
@@ -110,7 +110,7 @@ bool SetMetadata(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*
 bool GetMetadata(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
     SDK_TRY;
     if(!CheckArgumentCount(pState,argc,3,"get_metadata")) return false;
-    SDK::State state(pState); uint32_t id=0; state.CheckNumber(0,id);
+    SDK::State state(pState); int32_t id=0; state.CheckNumber(0,id);
     size_t n=0; const char* p=state.CheckString(1,&n); std::string ns(p,n);
     p=state.CheckString(2,&n); std::string key(p,n);
     std::string value;
@@ -121,7 +121,7 @@ bool GetMetadata(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*
 bool RemoveMetadata(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
     SDK_TRY;
     if(!CheckArgumentCount(pState,argc,3,"remove_metadata")) return false;
-    SDK::State state(pState); uint32_t id=0; state.CheckNumber(0,id);
+    SDK::State state(pState); int32_t id=0; state.CheckNumber(0,id);
     size_t n=0; const char* p=state.CheckString(1,&n); std::string ns(p,n);
     p=state.CheckString(2,&n); std::string key(p,n);
     SDK::BooleanValue result(Registry().RemoveMetadata(id,ns,key)); state.Return(result); return true;

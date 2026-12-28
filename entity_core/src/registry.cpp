@@ -22,14 +22,14 @@ bool EntityRegistry::IsValidResourceName(const std::string& v) { return !v.empty
 bool EntityRegistry::IsValidMetadataName(const std::string& v) { return !v.empty() && v.size()<=kMaxMetadataNameLength && HasNoEmbeddedNull(v); }
 bool EntityRegistry::IsValidMetadataValue(const std::string& v) { return v.size()<=kMaxMetadataValueLength; }
 
-RegistrationResult EntityRegistry::RegisterExplicit(uint32_t id,const std::string& profile,const std::string& owner) {
+RegistrationResult EntityRegistry::RegisterExplicit(int32_t id,const std::string& profile,const std::string& owner) {
     if(!IsValidProfile(profile)||!IsValidResourceName(owner)) return RegistrationResult::InvalidInput;
     std::lock_guard<std::mutex> lock(m_mutex);
     if(m_entities.find(id)!=m_entities.end()) return RegistrationResult::AlreadyRegistered;
     EntityRecord r; r.id=id; r.profile=profile; r.ownerResource=owner; r.source=RegistrationSource::Resource;
     m_entities.emplace(id,std::move(r)); return RegistrationResult::Registered;
 }
-RegistrationResult EntityRegistry::Discover(uint32_t id,const std::string& profile) {
+RegistrationResult EntityRegistry::Discover(int32_t id,const std::string& profile) {
     if(!IsValidProfile(profile)) return RegistrationResult::InvalidInput;
     std::lock_guard<std::mutex> lock(m_mutex);
     auto it=m_entities.find(id);
@@ -41,9 +41,9 @@ RegistrationResult EntityRegistry::Discover(uint32_t id,const std::string& profi
     if(it->second.profile==profile) return RegistrationResult::Unchanged;
     it->second.profile=profile; return RegistrationResult::Updated;
 }
-bool EntityRegistry::Unregister(uint32_t id) { std::lock_guard<std::mutex> lock(m_mutex); return m_entities.erase(id)!=0; }
-bool EntityRegistry::Contains(uint32_t id) const { std::lock_guard<std::mutex> lock(m_mutex); return m_entities.find(id)!=m_entities.end(); }
-bool EntityRegistry::Get(uint32_t id,EntityRecord& out) const {
+bool EntityRegistry::Unregister(int32_t id) { std::lock_guard<std::mutex> lock(m_mutex); return m_entities.erase(id)!=0; }
+bool EntityRegistry::Contains(int32_t id) const { std::lock_guard<std::mutex> lock(m_mutex); return m_entities.find(id)!=m_entities.end(); }
+bool EntityRegistry::Get(int32_t id,EntityRecord& out) const {
     std::lock_guard<std::mutex> lock(m_mutex);
     auto it=m_entities.find(id);
     if(it==m_entities.end()) return false;
@@ -58,7 +58,7 @@ std::vector<EntityRecord> EntityRegistry::Snapshot() const {
     return out;
 }
 size_t EntityRegistry::Count() const { std::lock_guard<std::mutex> lock(m_mutex); return m_entities.size(); }
-bool EntityRegistry::SetMetadata(uint32_t id,const std::string& ns,const std::string& key,const std::string& value) {
+bool EntityRegistry::SetMetadata(int32_t id,const std::string& ns,const std::string& key,const std::string& value) {
     if(!IsValidResourceName(ns)||!IsValidMetadataName(key)||!IsValidMetadataValue(value)) return false;
     std::lock_guard<std::mutex> lock(m_mutex);
     auto it=m_entities.find(id);
@@ -66,7 +66,7 @@ bool EntityRegistry::SetMetadata(uint32_t id,const std::string& ns,const std::st
     it->second.metadata[ns][key]=value;
     return true;
 }
-bool EntityRegistry::GetMetadata(uint32_t id,const std::string& ns,const std::string& key,std::string& value) const {
+bool EntityRegistry::GetMetadata(int32_t id,const std::string& ns,const std::string& key,std::string& value) const {
     std::lock_guard<std::mutex> lock(m_mutex);
     auto e=m_entities.find(id);
     if(e==m_entities.end()) return false;
@@ -77,7 +77,7 @@ bool EntityRegistry::GetMetadata(uint32_t id,const std::string& ns,const std::st
     value=k->second;
     return true;
 }
-bool EntityRegistry::RemoveMetadata(uint32_t id,const std::string& ns,const std::string& key) {
+bool EntityRegistry::RemoveMetadata(int32_t id,const std::string& ns,const std::string& key) {
     std::lock_guard<std::mutex> lock(m_mutex);
     auto e=m_entities.find(id);
     if(e==m_entities.end()) return false;
