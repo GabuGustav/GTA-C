@@ -215,6 +215,15 @@ addNetworkHandler("els:vehicleDamageSnapshot", function(client, vehicleId, body,
     let values = [body, engine, tank, doors];
     if (!values.every(function(v) { return typeof v === "number" && Number.isFinite(v); })) return;
     if (body < 0 || body > 1000 || engine < 0 || engine > 1000 || tank < 0 || tank > 1000 || doors < 0 || doors > 6 || Math.floor(doors) !== doors) return;
+    let previous = entityCore.get_vehicle_condition(vehicleKey);
+    if (!previous || previous.status === "total_loss") return;
+    // Condition is damage-persistent: health may only decrease and damaged-door
+    // count may only increase. This prevents an ELS-side reset from being saved
+    // as a repair or from undoing a previous damage snapshot.
+    body = Math.min(body, previous.body_health);
+    engine = Math.min(engine, previous.engine_health);
+    tank = Math.min(tank, previous.tank_health);
+    doors = Math.max(doors, previous.damaged_doors);
     entityCore.set_vehicle_condition_value(vehicleKey, "body_health", body);
     entityCore.set_vehicle_condition_value(vehicleKey, "engine_health", engine);
     entityCore.set_vehicle_condition_value(vehicleKey, "tank_health", tank);
