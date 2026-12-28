@@ -60,3 +60,12 @@ Every one of these files must be a `<file type="client">` in meta.xml.
 - The owner client waits for the server-created vehicle element to stream in, then calls the documented GTA IV native `natives.addBlipForCar(vehicle)` to create a local radar blip attached to that vehicle.
 - Local native blips are removed when replaced by the next owned vehicle and when ELS-test stops, using the documented GTA IV native `natives.removeBlip(handle)`.
 - This avoids network replication of Blip elements entirely. Runtime verification of local native creation is pending.
+
+## Vehicle damage protection (initial integration)
+- Added `client/damage.js`, adapted from the public DBRP sirens damage guard.
+- Uses the same documented GTA IV natives used by DBRP: `getCarHealth`, `getEngineHealth`, `getPetrolTankHealth`, their corresponding setters, and `isCarDoorDamaged`.
+- Checks damage immediately before enabling real vehicle extras. If damage is detected, real extras stay off; existing script-rendered coronas/lights continue to operate.
+- If enabling an extra unexpectedly increases body/engine/tank health, the pre-toggle values are restored.
+- `/elsdamagemock` simulates an extra activation resetting all three health values and verifies that the original damaged values are restored.
+- Dent deformation sampling is intentionally not enabled yet: the current ELS vehicle catalogue has no verified per-model dent-point definitions. This prevents guessed sampling coordinates.
+- This is a protection/capture foundation. Persistent vehicle condition and recall integration follow the EntityCore vehicle-condition API branch and require the new module build.
