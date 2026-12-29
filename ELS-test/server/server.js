@@ -252,11 +252,23 @@ addNetworkHandler("els:recallOwnedVehicle", function(client) {
     }
 
     let condition = entityCore.get_vehicle_condition(vehicleKey);
-    if (!condition || condition.status === "total_loss" || condition.engine_health <= 0) {
-        if (condition && condition.status !== "total_loss") {
-            entityCore.set_vehicle_condition_status(vehicleKey, "total_loss");
-        }
+    if (!condition || condition.status === "total_loss") {
         triggerNetworkEvent("els:recallResult", client, false, "Vehicle is a total loss and cannot be recalled.");
+        return;
+    }
+
+    // Never write a zero/negative health component back into a GTA IV vehicle.
+    // In particular, a non-positive petrol tank value can represent an already
+    // ruptured tank; replaying it during recall can immediately destroy the car.
+    if (condition.body_health <= 0 || condition.engine_health <= 0 ||
+        condition.tank_health <= 0) {
+        entityCore.set_vehicle_condition_status(vehicleKey, "total_loss");
+        console.log("[ELS Damage] Recall refused: destructive saved condition | vehicle=" +
+            vehicleId + " | body=" + condition.body_health +
+            " | engine=" + condition.engine_health +
+            " | tank=" + condition.tank_health);
+        triggerNetworkEvent("els:recallResult", client, false,
+            "Vehicle condition is already destructive (body, engine, or tank health <= 0).");
         return;
     }
 
