@@ -151,5 +151,46 @@ addNetworkHandler("els:vehicleDamageState", function(vehicleId, body, engine, ta
     }
 });
 
+addNetworkHandler("els:applyVehicleConditionRestore",
+    function(vehicleId, revision, body, engine, tank) {
+        let success = false;
+        let actual = { body: NaN, engine: NaN, tank: NaN };
+        try {
+            let vehicle = getElementFromId(vehicleId);
+            if (!vehicle || vehicle.id < 0 || !vehicle.isSyncer) {
+                throw new Error("restore recipient is not the vehicle's current syncer");
+            }
+            let expected = [body, engine, tank];
+            if (!expected.every(function(value) {
+                return typeof value === "number" && Number.isFinite(value);
+            })) {
+                throw new Error("invalid saved health values");
+            }
+
+            // These setters/getters are the same GTA IV natives already used by
+            // ELS damage sampling. Never call fix() or replace the vehicle.
+            natives.setCarHealth(vehicle, body);
+            natives.setEngineHealth(vehicle, engine);
+            natives.setPetrolTankHealth(vehicle, tank);
+
+            actual = ELS_DAMAGE.readHealth(vehicle, natives);
+            success = Math.abs(actual.body - body) <= 0.5 &&
+                Math.abs(actual.engine - engine) <= 0.5 &&
+                Math.abs(actual.tank - tank) <= 0.5;
+            if (!success) {
+                console.log("[ELS Restore] Native readback mismatch | vehicle=" + vehicleId +
+                    " | expected=" + body + "/" + engine + "/" + tank +
+                    " | actual=" + actual.body + "/" + actual.engine + "/" + actual.tank);
+            }
+        } catch (error) {
+            console.log("[ELS Restore] Apply failed | vehicle=" + vehicleId +
+                " | revision=" + revision + " | error=" + error);
+        }
+
+        triggerNetworkEvent("els:vehicleDamageRestoreResult",
+            vehicleId, revision, success, actual.body, actual.engine, actual.tank);
+    }
+);
+
 setInterval(sampleOwnedVehicles, 500);
 
