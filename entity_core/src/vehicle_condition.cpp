@@ -47,7 +47,7 @@ bool VehicleConditionRegistry::Create(const std::string& key, const std::string&
         {"dent_score", 0}, {"damaged_doors", 0}, {"damaged_panels", 0},
         {"damaged_windows", 0}, {"damaged_tyres", 0}
     };
-    m_records.emplace(key, std::move(record));
+    m_records.emplace(key, record);
     return true;
 }
 
