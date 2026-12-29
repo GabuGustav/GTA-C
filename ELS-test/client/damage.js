@@ -166,6 +166,9 @@ addNetworkHandler("els:applyVehicleConditionRestore",
             })) {
                 throw new Error("invalid saved health values");
             }
+            if (body <= 0 || engine <= 0 || tank <= 0) {
+                throw new Error("refusing destructive saved health values (body, engine, or tank <= 0)");
+            }
 
             // These setters/getters are the same GTA IV natives already used by
             // ELS damage sampling. Never call fix() or replace the vehicle.
