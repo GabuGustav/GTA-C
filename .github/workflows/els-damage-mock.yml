@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/els-vehicle-damage
+      - feature/els-entitycore-condition-restore
     paths:
       - "ELS-test/client/damage.js"
       - "ELS-test/client/controls.js"
