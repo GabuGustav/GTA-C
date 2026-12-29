@@ -239,8 +239,11 @@ addNetworkHandler("els:recallOwnedVehicle", function(client) {
     let vehicleId = playerSpawnedCars[client.index];
     let vehicle = vehicleId === undefined ? null : getElementFromId(vehicleId);
     let vehicleKey = vehicleKeysByClient[client.index];
-    if (!vehicle || !vehicleKey || !client.player || !entityCoreAvailable) {
-        triggerNetworkEvent("els:recallResult", client, false, "No active owned vehicle or condition record.");
+    if (!vehicle || !vehicleKey || !client.player || !entityCoreAvailable ||
+        typeof entityCore.begin_vehicle_condition_restore !== "function" ||
+        typeof entityCore.complete_vehicle_condition_restore !== "function") {
+        triggerNetworkEvent("els:recallResult", client, false,
+            "No active vehicle, condition record, or compatible EntityCore restore API.");
         return;
     }
     if (vehicleRestorePending[vehicleId]) {
