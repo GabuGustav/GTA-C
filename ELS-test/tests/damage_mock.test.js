@@ -3,13 +3,16 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
+const handlers = {};
+const elements = {};
+const networkEvents = [];
 const context = {
     console,
     addCommandHandler: function () {},
-    addNetworkHandler: function () {},
-    getElementFromId: function () { return null; },
+    addNetworkHandler: function (name, callback) { handlers[name] = callback; },
+    getElementFromId: function (id) { return elements[id] || null; },
     setInterval: function () {},
-    triggerNetworkEvent: function () {},
+    triggerNetworkEvent: function () { networkEvents.push(Array.from(arguments)); },
     localPlayer: null,
     natives: {
         getCarHealth: function (v) { return v.body; },
@@ -57,5 +60,29 @@ assert.equal(context.ELS_DAMAGE.isDamaged({ key: "mock-tank-only", handle: tankO
 const doorDamagedVehicle = { body: 1000, engine: 1000, tank: 1000, damagedDoors: { 2: true } };
 assert.equal(context.ELS_DAMAGE.isDamaged({ key: "mock-door-damaged", handle: doorDamagedVehicle }), true,
     "door damage must block real-vehicle extra activation");
+
+const restoreVehicle = { id: 77, isSyncer: true, body: 410, engine: 180, tank: 760 };
+elements[77] = restoreVehicle;
+handlers["els:applyVehicleConditionRestore"](77, 12, 410, 180, 760);
+assert.equal(restoreVehicle.body, 410, "restore applies saved body health");
+assert.equal(restoreVehicle.engine, 180, "restore applies saved engine health");
+assert.equal(restoreVehicle.tank, 760, "restore applies saved tank health");
+const restoreResult = networkEvents.find(event => event[0] === "els:vehicleDamageRestoreResult");
+assert.ok(restoreResult, "restore sends a result to the server");
+assert.equal(restoreResult[1], 77);
+assert.equal(restoreResult[2], 12);
+assert.equal(restoreResult[3], true, "restore reports success only after native readback");
+assert.deepEqual(restoreResult.slice(4), [410, 180, 760]);
+
+const nonSyncerVehicle = { id: 78, isSyncer: false, body: 1000, engine: 1000, tank: 1000 };
+elements[78] = nonSyncerVehicle;
+handlers["els:applyVehicleConditionRestore"](78, 13, 400, 200, 700);
+assert.deepEqual(
+    [nonSyncerVehicle.body, nonSyncerVehicle.engine, nonSyncerVehicle.tank],
+    [1000, 1000, 1000],
+    "restore must not apply natives on a client that is not the current syncer"
+);
+const rejectedRestore = networkEvents.filter(event => event[0] === "els:vehicleDamageRestoreResult").pop();
+assert.equal(rejectedRestore[3], false, "non-syncer restore attempt is rejected");
 
 console.log("[ELS Damage Mock] All damage guard checks passed.");
