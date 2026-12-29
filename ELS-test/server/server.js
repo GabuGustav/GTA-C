@@ -8,6 +8,7 @@ let vehicleConditionKeysById = {}; // live vehicle element ID -> condition key
 let vehicleOwnerById = {}; // live vehicle element ID -> owning client object
 let vehicleRecoveryTriggered = {};
 let expectedVehicleDestroy = {}; // element IDs destroyed by ELS lifecycle, not vehicle total-loss events
+let vehicleRestorePending = {}; // vehicle ID -> revisioned EntityCore restore transaction
 
 const DEFAULT_SPAWN_POS = new Vec3(102.0, 850.0, 15.0);
 const DEFAULT_SKIN = 0;
@@ -207,12 +208,43 @@ function spawnPoliceCarForClient(client, modelName, clientPos, clientHeading) {
     triggerNetworkEvent("els:vehicleSpawned", client, veh.id, entry.model);
 }
 
+function finishVehicleConditionRestore(vehicleId, succeeded, resultMessage) {
+    let pending = vehicleRestorePending[vehicleId];
+    if (!pending) return false;
+    delete vehicleRestorePending[vehicleId];
+
+    let completed = entityCore.complete_vehicle_condition_restore(
+        pending.vehicleKey, pending.revision, succeeded === true
+    );
+    if (!completed) {
+        console.log("[ELS Restore] EntityCore rejected completion | vehicle=" + vehicleId +
+            " | revision=" + pending.revision);
+        succeeded = false;
+        resultMessage = "Restore confirmation was rejected by EntityCore.";
+    }
+
+    console.log("[ELS Restore] " + (succeeded ? "SUCCESS" : "FAILED") +
+        " | vehicle=" + vehicleId + " | revision=" + pending.revision +
+        " | syncer=" + pending.syncerIndex +
+        " | body=" + pending.snapshot.body_health +
+        " | engine=" + pending.snapshot.engine_health +
+        " | tank=" + pending.snapshot.tank_health);
+    if (pending.requestClient) {
+        triggerNetworkEvent("els:recallResult", pending.requestClient, succeeded, resultMessage);
+    }
+    return true;
+}
+
 addNetworkHandler("els:recallOwnedVehicle", function(client) {
     let vehicleId = playerSpawnedCars[client.index];
     let vehicle = vehicleId === undefined ? null : getElementFromId(vehicleId);
     let vehicleKey = vehicleKeysByClient[client.index];
     if (!vehicle || !vehicleKey || !client.player || !entityCoreAvailable) {
         triggerNetworkEvent("els:recallResult", client, false, "No active owned vehicle or condition record.");
+        return;
+    }
+    if (vehicleRestorePending[vehicleId]) {
+        triggerNetworkEvent("els:recallResult", client, false, "A condition restore is already pending.");
         return;
     }
 
@@ -232,15 +264,91 @@ addNetworkHandler("els:recallOwnedVehicle", function(client) {
         return;
     }
 
+    // Lock EntityCore condition writes before moving the existing element. The
+    // returned snapshot, not a new client sample, is the restore source of truth.
+    let snapshot = entityCore.begin_vehicle_condition_restore(vehicleKey);
+    if (!snapshot) {
+        triggerNetworkEvent("els:recallResult", client, false,
+            "Could not begin condition restore (missing, total-loss, or already pending).");
+        return;
+    }
+    if (![snapshot.body_health, snapshot.engine_health, snapshot.tank_health].every(
+        function(value) { return typeof value === "number" && Number.isFinite(value); })) {
+        entityCore.complete_vehicle_condition_restore(vehicleKey, snapshot.restore_revision, false);
+        triggerNetworkEvent("els:recallResult", client, false, "Stored vehicle health snapshot is invalid.");
+        return;
+    }
+
     let h = client.player.heading;
     vehicle.position = new Vec3(a.x - Math.sin(h)*5.0, a.y + Math.cos(h)*5.0, a.z + 0.5);
     vehicle.heading = h;
-    // Moving the existing element is the entire recall operation: no fix(), health
-    // writes, replacement spawn, or syncer reassignment occurs here.
-    console.log("[ELS Recovery] Recalled existing vehicle without repair | vehicle=" +
-        vehicleId + " | engine=" + condition.engine_health);
-    triggerNetworkEvent("els:recallResult", client, true, "Existing vehicle recalled without repair.");
+
+    let pending = {
+        vehicleKey: vehicleKey,
+        revision: snapshot.restore_revision,
+        snapshot: snapshot,
+        requestClient: client,
+        syncerIndex: -1
+    };
+    vehicleRestorePending[vehicleId] = pending;
+
+    // Allow the vehicle to stream at its recalled position before applying
+    // GTA IV health natives on its actual current syncer.
+    setTimeout(function() {
+        if (vehicleRestorePending[vehicleId] !== pending) return;
+        let currentVehicle = getElementFromId(vehicleId);
+        let syncer = currentVehicle && currentVehicle.syncer;
+        if (!currentVehicle || !syncer) {
+            finishVehicleConditionRestore(vehicleId, false,
+                "Vehicle moved, but no current syncer was available to restore its condition.");
+            return;
+        }
+        pending.syncerIndex = syncer.index;
+        triggerNetworkEvent("els:applyVehicleConditionRestore", syncer,
+            vehicleId, pending.revision,
+            snapshot.body_health, snapshot.engine_health, snapshot.tank_health);
+        console.log("[ELS Restore] Sent saved health to current syncer | vehicle=" +
+            vehicleId + " | revision=" + pending.revision + " | syncer=" + syncer.index);
+
+        setTimeout(function() {
+            if (vehicleRestorePending[vehicleId] === pending) {
+                finishVehicleConditionRestore(vehicleId, false,
+                    "Restore timed out; the saved condition remains authoritative.");
+            }
+        }, 5000);
+    }, 300);
+
+    console.log("[ELS Recovery] Recalled existing vehicle; condition restore requested | vehicle=" +
+        vehicleId + " | revision=" + snapshot.restore_revision);
+    triggerNetworkEvent("els:recallResult", client, true,
+        "Vehicle recalled. Applying its saved damage state...");
 });
+
+addNetworkHandler("els:vehicleDamageRestoreResult",
+    function(client, vehicleId, revision, succeeded, body, engine, tank) {
+        let pending = vehicleRestorePending[vehicleId];
+        let vehicle = getElementFromId(vehicleId);
+        if (!pending || pending.revision !== revision || !vehicle ||
+            !vehicle.syncer || vehicle.syncer.index !== client.index ||
+            pending.syncerIndex !== client.index) return;
+
+        let validReadback = [body, engine, tank].every(function(value) {
+            return typeof value === "number" && Number.isFinite(value);
+        });
+        let matches = validReadback &&
+            Math.abs(body - pending.snapshot.body_health) <= 0.5 &&
+            Math.abs(engine - pending.snapshot.engine_health) <= 0.5 &&
+            Math.abs(tank - pending.snapshot.tank_health) <= 0.5;
+
+        if (succeeded === true && matches) {
+            finishVehicleConditionRestore(vehicleId, true,
+                "Saved vehicle damage restored and verified.");
+        } else {
+            finishVehicleConditionRestore(vehicleId, false,
+                "Vehicle health restore failed verification; saved condition was not changed.");
+        }
+    }
+);
 
 addNetworkHandler("els:vehicleDamageSnapshot", function(client, vehicleId, body, engine, tank, doors) {
     let vehicle = getElementFromId(vehicleId);
@@ -260,7 +368,7 @@ addNetworkHandler("els:vehicleDamageSnapshot", function(client, vehicleId, body,
         Math.floor(doors) !== doors) return;
 
     let previous = entityCore.get_vehicle_condition(vehicleKey);
-    if (!previous || previous.status === "total_loss") return;
+    if (!previous || previous.status === "total_loss" || previous.restore_pending) return;
 
     // The current syncer is authoritative, matching DBRP's car-damage model.
     // Recall never writes health; legitimate repairs are represented only when
