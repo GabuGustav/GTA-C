@@ -85,4 +85,15 @@ assert.deepEqual(
 const rejectedRestore = networkEvents.filter(event => event[0] === "els:vehicleDamageRestoreResult").pop();
 assert.equal(rejectedRestore[3], false, "non-syncer restore attempt is rejected");
 
+const destructiveVehicle = { id: 79, isSyncer: true, body: 600, engine: 500, tank: 300 };
+elements[79] = destructiveVehicle;
+handlers["els:applyVehicleConditionRestore"](79, 14, 600, 500, -250);
+assert.deepEqual(
+    [destructiveVehicle.body, destructiveVehicle.engine, destructiveVehicle.tank],
+    [600, 500, 300],
+    "restore must not write a destructive non-positive health value"
+);
+const destructiveResult = networkEvents.filter(event => event[0] === "els:vehicleDamageRestoreResult").pop();
+assert.equal(destructiveResult[3], false, "destructive saved health is rejected");
+
 console.log("[ELS Damage Mock] All damage guard checks passed.");
