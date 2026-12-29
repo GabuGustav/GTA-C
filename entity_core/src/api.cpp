@@ -186,13 +186,42 @@ bool SetVehicleConditionStatus(Galactic3D::Interfaces::INativeState* pState,int3
  SDK::State s(pState);size_t n=0;const char*p=s.CheckString(0,&n);std::string k(p,n);p=s.CheckString(1,&n);std::string v(p,n);
  SDK::BooleanValue r(VehicleConditions().SetStatus(k,v));s.Return(r);return true;SDK_ENDTRY;
 }
+void FillVehicleConditionValue(const VehicleConditionRecord& record, SDK::DictionaryValue& result) {
+ SDK::StringValue vehicleKey(record.vehicleKey.c_str()), ownerKey(record.ownerKey.c_str());
+ SDK::StringValue model(record.model.c_str()), status(record.status.c_str());
+ SDK::NumberValue revision(record.restoreRevision);
+ SDK::BooleanValue pending(record.restorePending), lastSucceeded(record.lastRestoreSucceeded);
+ result.Set("vehicle_key",vehicleKey); result.Set("owner_key",ownerKey);
+ result.Set("model",model); result.Set("status",status);
+ result.Set("restore_revision",revision); result.Set("restore_pending",pending);
+ result.Set("last_restore_succeeded",lastSucceeded);
+ for(const auto& item:record.values){SDK::NumberValue value(item.second);result.Set(item.first.c_str(),value);}
+}
 bool GetVehicleCondition(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
- SDK_TRY;if(!CheckArgumentCount(pState,argc,1,"get_vehicle_condition"))return false;
- SDK::State s(pState);size_t n=0;const char*p=s.CheckString(0,&n);std::string k(p,n);VehicleConditionRecord r;
- if(!VehicleConditions().Get(k,r)){SDK::NullValue v;s.Return(v);return true;}
- SDK::DictionaryValue d;SDK::StringValue vk(r.vehicleKey.c_str()),ok(r.ownerKey.c_str()),m(r.model.c_str()),st(r.status.c_str());
- d.Set("vehicle_key",vk);d.Set("owner_key",ok);d.Set("model",m);d.Set("status",st);
- for(const auto& x:r.values){SDK::NumberValue v(x.second);d.Set(x.first.c_str(),v);}s.Return(d);return true;SDK_ENDTRY;
+ SDK_TRY;
+ if(!CheckArgumentCount(pState,argc,1,"get_vehicle_condition"))return false;
+ SDK::State state(pState);size_t n=0;const char* p=state.CheckString(0,&n);std::string key(p,n);
+ VehicleConditionRecord record;
+ if(!VehicleConditions().Get(key,record)){SDK::NullValue value;state.Return(value);return true;}
+ SDK::DictionaryValue result;FillVehicleConditionValue(record,result);state.Return(result);return true;
+ SDK_ENDTRY;
+}
+bool BeginVehicleConditionRestore(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
+ SDK_TRY;
+ if(!CheckArgumentCount(pState,argc,1,"begin_vehicle_condition_restore"))return false;
+ SDK::State state(pState);size_t n=0;const char* p=state.CheckString(0,&n);std::string key(p,n);
+ VehicleConditionRecord record;
+ if(!VehicleConditions().BeginRestore(key,record)){SDK::NullValue value;state.Return(value);return true;}
+ SDK::DictionaryValue result;FillVehicleConditionValue(record,result);state.Return(result);return true;
+ SDK_ENDTRY;
+}
+bool CompleteVehicleConditionRestore(Galactic3D::Interfaces::INativeState* pState,int32_t argc,void*) {
+ SDK_TRY;
+ if(!CheckArgumentCount(pState,argc,3,"complete_vehicle_condition_restore"))return false;
+ SDK::State state(pState);size_t n=0;const char* p=state.CheckString(0,&n);std::string key(p,n);
+ uint32_t revision=0;state.CheckNumber(1,revision);bool succeeded=false;state.CheckBoolean(2,succeeded);
+ SDK::BooleanValue result(VehicleConditions().CompleteRestore(key,revision,succeeded));state.Return(result);return true;
+ SDK_ENDTRY;
 }
 
 }
@@ -219,6 +248,8 @@ void RegisterApi() {
     SDK::RegisterFunction("set_vehicle_condition_value",SetVehicleConditionValue);
     SDK::RegisterFunction("set_vehicle_condition_status",SetVehicleConditionStatus);
     SDK::RegisterFunction("get_vehicle_condition",GetVehicleCondition);
+    SDK::RegisterFunction("begin_vehicle_condition_restore",BeginVehicleConditionRestore);
+    SDK::RegisterFunction("complete_vehicle_condition_restore",CompleteVehicleConditionRestore);
 }
 void UnregisterApi() { Registry().Clear(); VehicleConditions().Clear(); }
 }
