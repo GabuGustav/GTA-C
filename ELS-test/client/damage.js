@@ -170,6 +170,20 @@ addNetworkHandler("els:applyVehicleConditionRestore",
                 throw new Error("refusing destructive saved health values (body, engine, or tank <= 0)");
             }
 
+            // The server has teleported this existing vehicle. Stop inherited
+            // forward/reverse motion on its current syncer before restoring health.
+            // Both natives are documented GTA IV natives in GTA Connected.
+            natives.freezeCarPosition(vehicle, true);
+            try {
+                natives.setCarForwardSpeed(vehicle, 0.0);
+            } finally {
+                natives.freezeCarPosition(vehicle, false);
+            }
+            // Apply zero speed once more after unfreezing so the vehicle does not
+            // resume its pre-recall forward/reverse velocity.
+            natives.setCarForwardSpeed(vehicle, 0.0);
+            console.log("[ELS Recovery] Cleared forward speed after recall | vehicle=" + vehicleId);
+
             // These setters/getters are the same GTA IV natives already used by
             // ELS damage sampling. Never call fix() or replace the vehicle.
             natives.setCarHealth(vehicle, body);
